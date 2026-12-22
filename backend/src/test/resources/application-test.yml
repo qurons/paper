@@ -1,0 +1,30 @@
+# Test profile: H2 in-memory, Flyway off, Hibernate auto-DDL. No Docker required.
+spring:
+  datasource:
+    url: jdbc:h2:mem:foliomind;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: https://identity.invalid/test-certs.pem
+
+foliomind:
+  storage:
+    enabled: false
+
+logging:
+  level:
+    com.foliomind: INFO
+    org.hibernate.SQL: WARN

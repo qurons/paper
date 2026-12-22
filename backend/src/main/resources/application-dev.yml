@@ -1,0 +1,20 @@
+# Local development profile. Expects `docker compose up` in infra/docker for Postgres + MinIO.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foliomind
+    username: foliomind
+    password: foliomind
+
+foliomind:
+  storage:
+    enabled: true
+    endpoint: http://localhost:9000
+    access-key: minioadmin
+    secret-key: minioadmin
+    bucket: foliomind-documents
+    secure: false
+
+logging:
+  level:
+    com.foliomind: DEBUG
+    org.hibernate.SQL: DEBUG

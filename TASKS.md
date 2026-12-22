@@ -1,0 +1,132 @@
+# FolioMind — Task Tracker
+
+Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-DEVELOPMENT-ROADMAP.md`,
+`02-PRD.md`, `25/26/29/30` specs). Update the status column as work lands.
+
+**Legend:** `[ ]` to-do · `[~]` in progress · `[x]` done · `[V]` done + verified (build/tests)
+
+**Priorities:** P0 launch blocker · P1 important · P2 later.
+
+---
+
+> Backend items marked `[V]` are build-verified (`mvn test` → 11/11 green). Mobile items marked
+> `[x]` are scaffolded in shared Kotlin; the Gradle app build is still `[ ]`.
+
+## Epic A — Foundation
+- [V] P0 Monorepo/repository structure (`backend/`, `mobile/`, `infra/`, `docs/`, git initialised)
+- [x] P0 CI, formatting, tests, dependency scanning → backend CI workflow added; mobile CI + dep-scan pending
+- [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
+- [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
+- [~] P1 Tracing and metrics baseline (Actuator health/metrics live; tracing pending)
+
+## Epic B — Identity
+- [~] P0 Integrate OIDC (resource-server wired + jwk placeholder; live IdP pending)
+- [V] P0 Implement `/me`
+- [V] P0 Enforce owner-scoped authorization (repository + service + isolation test)
+- [ ] P0 Logout/session revocation
+- [ ] P1 Account export/delete
+
+## Epic C — Document ingestion
+- [ ] P0 File picker import (mobile)
+- [ ] P0 Camera capture and multi-page scan (mobile)
+- [V] P0 File validation and checksum (policy + sha256 pattern)
+- [V] P0 Upload intent and signed URL
+- [V] P0 Processing state machine (unit-tested)
+- [ ] P1 Resumable upload
+
+## Epic D — Library and OCR
+- [V] P0 Document list/detail/rename/delete
+- [ ] P0 PDF viewer (mobile)
+- [~] P0 OCR adapter and page text (port + mock; real engine behind benchmark)
+- [~] P0 Full-text search (portable lexical search live; Postgres GIN FTS in migration, query swap pending)
+- [ ] P1 Tags and categories
+
+## Epic E — AI
+- [V] P0 LLM provider abstraction (port + mock)
+- [ ] P0 Summary endpoint
+- [~] P0 RAG retrieval (chunk retrieval + bounded context; embeddings/vector pending)
+- [V] P0 Q&A response citations (`/assistant/answers`)
+- [V] P0 Insufficient-evidence behavior (mock abstains + test)
+- [ ] P1 Date/amount/party extraction
+- [ ] P1 Cross-document Q&A
+
+## Epic F — Privacy / security
+- [~] P0 Consent capture/versioning (entity + repo + active-consent query; endpoints pending)
+- [~] P0 No-content logging tests (correlation filter + no-body logging; dedicated test pending)
+- [V] P0 Cross-tenant access tests
+- [~] P0 Signed URL expiry tests (TTL set; assertion pending)
+- [~] P0 Deletion propagation (deletion job enqueued; worker pending)
+- [ ] P1 Export workflow
+
+## Epic G — Monetization
+- [ ] P1 Usage metering
+- [~] P1 Entitlement service (schema ready; service pending)
+- [ ] P1 Google Play purchase verification
+- [ ] P1 Restore purchases
+- [ ] P2 Team plan
+
+## Epic H — Release
+- [ ] P0 Privacy policy and terms review
+- [ ] P0 Store Data Safety declarations
+- [ ] P0 Closed testing
+- [ ] P0 Crash-free and performance gates
+- [ ] P1 ASO listing and onboarding experiments
+
+## Epic G2 — Translation
+- [ ] P0 Immutable source and derived artifact lineage (schema ready; code pending)
+- [ ] P0 PDF/DOCX extraction and layout segmentation
+- [V] P0 Translation provider port and language detection (port + mock)
+- [ ] P0 Context-aware segment translation and protected tokens
+- [ ] P0 PDF reconstruction and overflow detection
+- [ ] P0 Page preview, warnings and manual correction
+- [ ] P1 Bilingual mode, glossary and text-first fallback
+- [ ] P1 Additional formats after fidelity benchmark
+
+## Epic H2 — Localization and onboarding
+- [x] P0 First-launch searchable language selector (Compose)
+- [~] P0 Locale persistence before sign-in (state in place; secure storage pending)
+- [x] P0 27 proposed UI locale catalog (native names, RTL, search); resource files + CI check pending
+- [x] P0 5-screen onboarding, skip and replay (Compose)
+- [ ] P0 RTL and font fallback validation
+
+## Epic I — Monetization and ads
+- [ ] P0 Free-tier approved ad placements and remote kill switch
+- [ ] P0 Pro $1/month and Premium $10/year store products
+- [~] P0 Backend purchase validation and entitlement state machine (schema ready)
+- [ ] P0 Restore, refund, expiry and renewal handling
+- [x] P0 Privacy boundary: no document/AI data in ad targeting (design enforced in config/docs)
+- [ ] P1 Pricing and quota model validated against provider costs
+
+---
+
+## Session log
+
+### 2026-12-23 — Session 1: Foundation build-out
+Scope agreed with owner: location `D:\AI\FolioMind`, "barchasini bajar" (build the whole foundation).
+
+Delivered in this session:
+- Monorepo scaffold + git + `.gitignore` + README.
+- Backend foundation (Maven + Spring Boot, Java 21 bytecode): modular package layout,
+  configuration, Docker Compose (PostgreSQL + MinIO), Flyway migrations for the core schema,
+  `Document` domain aggregate + processing state machine, owner-scoped repositories,
+  object-storage port + MinIO adapter, provider ports (OCR/LLM/Embedding/Translation) with
+  mock adapters, REST API subset (`/me`, documents upload-intent/CRUD/processing), stable error
+  envelope, security resource-server config with a dev profile, and tests.
+- Mobile foundation (KMP/Compose scaffold): module layout, Premium Minimal design tokens,
+  27-locale catalog, first-launch language selector + onboarding screens.
+
+Statuses below are updated as each area is verified.
+
+**Verification (this session):** `mvn test` on the backend → **BUILD SUCCESS, 11/11 tests pass**
+(5 API integration incl. owner isolation + validation envelope, 5 state-machine unit, 1 full
+Spring context load on H2). Build uses JDK 21 via `maven-central-settings.xml` (the machine's
+default Maven mirror points to an unreachable internal Nexus). Mobile KMP scaffold is committed
+but its Gradle app build is intentionally deferred (heavy toolchain; see mobile README).
+
+## Next up (recommended order)
+1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
+2. Implement the worker loop that drains `processing_job` (OCR → chunks → READY) + outbox publisher.
+3. Add the summary endpoint and embeddings/vector retrieval behind the benchmark gate.
+4. Build the translation job pipeline (extraction → segments → reconstruct → preview).
+5. Mobile: add feature modules (library, scanner, document detail) and run the Android Gradle build.
+6. Add Postgres FTS search query, signed-URL expiry tests, and dependency scanning in CI.

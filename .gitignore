@@ -1,0 +1,45 @@
+# ---- Java / Maven ----
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# ---- Gradle / Kotlin / Android ----
+.gradle/
+build/
+*/build/
+local.properties
+*.apk
+*.aab
+*.keystore
+!debug.keystore
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# ---- IDE ----
+.idea/
+*.iml
+.vscode/
+.fleet/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- Env / secrets ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# ---- Runtime ----
+logs/
+*.log
+node_modules/
+infra/docker/volumes/
