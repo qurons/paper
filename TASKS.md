@@ -31,7 +31,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [~] P1 Tracing and metrics baseline (Actuator health/metrics live; tracing pending)
 
 ## Epic B — Identity
-- [~] P0 Integrate OIDC (resource-server wired + jwk placeholder; live IdP pending)
+- [V] P0 Integrate OIDC (Keycloak realm `foliomind`; dev `issuer-uri`; `KeycloakOidcIntegrationTest` validates a real token with the resource-server decoder)
 - [V] P0 Implement `/me`
 - [V] P0 PATCH `/me/preferences` (locale/timezone, IANA + BCP-47 validated)
 - [V] P0 Enforce owner-scoped authorization (repository + service + isolation test)
@@ -357,6 +357,22 @@ green** (verified via test-results XML). Backend `mvn test` → **45/45 green**.
 **Verification (this session):** default `mvn test` → **46 run, 0 failures, 1 skipped** (integration off
 by default); with `-Dfoliomind.postgres.it=true` the Postgres FTS+vector integration test → **1/1 green**.
 
+### 2026-12-23 — Session 21: GitHub push + Keycloak OIDC
+- **GitHub push**: added remote `origin` = https://github.com/qurons/paper.git and pushed `main` (new
+  branch created on the remote).
+- **Keycloak OIDC**: added `keycloak` service (quay.io/keycloak/keycloak:26.0, host port 8180) to
+  compose with realm auto-import (`infra/docker/keycloak/realm-foliomind.json`: realm `foliomind`,
+  public client `foliomind-mobile`, user `demo`/`demo`). Backend `application-dev.yml` now sets the
+  resource-server `issuer-uri` to the Keycloak realm.
+- `KeycloakOidcIntegrationTest` (gated `-Dfoliomind.keycloak.it=true`) obtains a real password-grant
+  token and validates it with `JwtDecoders.fromIssuerLocation` — proves the resource server accepts
+  Keycloak tokens. Verified live: JWKS reachable, token iss/sub correct.
+- MinIO: could NOT be pulled on this machine (Docker Hub 403 for `minio/minio`, `bitnami/minio` not
+  found, quay 401) — registry restriction, not a code issue. Object storage uses the disabled adapter.
+
+**Verification (this session):** default `mvn test` → **47 run, 0 failures, 2 skipped**; Keycloak IT →
+**1/1 green** against the running realm. Committed and pushed to `origin/main`.
+
 ## Next up (recommended order)
 Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,
 translation pipeline, billing/entitlement, usage metering, account export/delete, preferences,
@@ -364,11 +380,9 @@ search ranking, tags/reprocess/archive, logout/revocation, OpenAPI+CI, mobile fe
 network + tests + CI + dependency scanning.
 
 Remaining (mostly need external dependencies):
-1. **GitHub push** — needs the repo URL (then add remote `origin` and push `main`).
-2. **Real OIDC provider** — needs an IdP (Keycloak/Auth0/etc.); wire `/me` claims + real tokens;
-   mobile `tokenProvider` → real OAuth2 (AppAuth).
-3. **Real OCR/LLM/translation adapters** — provider API keys + benchmark corpus (ports ready).
-4. **Object storage in dev** — MinIO image pull is blocked on this machine's registry; point compose to
-   an allowed mirror or use a local MinIO binary to exercise the MinIO adapter.
-5. **Polish**: spotless formatting in CI, dark theme, onboarding illustrations, accessibility pass.
-(Done: Postgres FTS + pgvector embeddings verified on a real DB — see Session 20.)
+1. **Real OCR/LLM/translation adapters** — provider API keys + benchmark corpus (ports ready).
+2. **Object storage in dev** — MinIO image pull is blocked on this machine's registry; use an allowed
+   mirror or a local MinIO binary to exercise the MinIO adapter.
+3. **Wire Keycloak into `/me` claims + mobile AppAuth** — realm is live; next is login UX + refresh.
+4. **Polish**: spotless formatting in CI, dark theme, onboarding illustrations, accessibility pass.
+(Done: GitHub push to origin/main; Keycloak OIDC wired + verified; Postgres FTS + pgvector verified.)
