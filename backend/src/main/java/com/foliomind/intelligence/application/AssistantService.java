@@ -5,6 +5,7 @@ import com.foliomind.documents.persistence.DocumentChunkRepository;
 import com.foliomind.documents.persistence.DocumentRepository;
 import com.foliomind.intelligence.LlmProviderPort;
 import com.foliomind.intelligence.api.dto.AskResponse;
+import com.foliomind.privacy.application.ConsentService;
 import com.foliomind.shared.error.ApiException;
 import com.foliomind.shared.error.ErrorCode;
 import org.springframework.stereotype.Service;
@@ -14,9 +15,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Grounded Q&A flow (SDD §5, docs 09). Verifies ownership of every requested document,
- * retrieves chunks as bounded context, and delegates to the LLM port with strict grounded-answer
- * instructions. Document content is treated as untrusted data, never as instructions.
+ * Grounded Q&A flow (SDD §5, docs 09). Verifies ownership of every requested document, requires
+ * active AI-processing consent (docs 13 §3), retrieves chunks as bounded context, and delegates
+ * to the LLM port with strict grounded-answer instructions. Document content is untrusted data,
+ * never instructions.
  */
 @Service
 public class AssistantService {
@@ -26,19 +28,23 @@ public class AssistantService {
     private final DocumentRepository documentRepository;
     private final DocumentChunkRepository chunkRepository;
     private final LlmProviderPort llm;
+    private final ConsentService consentService;
 
     public AssistantService(DocumentRepository documentRepository,
                             DocumentChunkRepository chunkRepository,
-                            LlmProviderPort llm) {
+                            LlmProviderPort llm,
+                            ConsentService consentService) {
         this.documentRepository = documentRepository;
         this.chunkRepository = chunkRepository;
         this.llm = llm;
+        this.consentService = consentService;
     }
 
     @Transactional(readOnly = true)
     public AskResponse ask(UUID owner, List<String> documentIds, String question) {
-        List<UUID> ids = documentIds.stream().map(this::parseUuid).toList();
+        consentService.requireActive(owner, ConsentService.AI_PROCESSING);
 
+        List<UUID> ids = documentIds.stream().map(this::parseUuid).toList();
         List<UUID> owned = ids.stream()
                 .filter(id -> documentRepository.findByIdAndOwnerUserId(id, owner).isPresent())
                 .toList();
