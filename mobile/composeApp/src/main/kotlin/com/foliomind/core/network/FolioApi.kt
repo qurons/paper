@@ -27,6 +27,9 @@ interface FolioApi {
     suspend fun markUploadComplete(documentId: String): DocumentDto
     suspend fun ask(request: AskRequest): AskResponse
     suspend fun summarize(documentId: String): SummaryResponse
+    suspend fun getConsent(): ConsentStatus
+    suspend fun setConsent(type: String, granted: Boolean, policyVersion: String = "v1")
+    suspend fun getUsage(): UsageDto
     fun close()
 }
 
@@ -95,6 +98,20 @@ class KtorFolioApi(
             contentType(ContentType.Application.Json)
             header("Authorization", authHeader())
         }.body()
+
+    override suspend fun getConsent(): ConsentStatus =
+        client.get(auth("/me/consent")) { header("Authorization", authHeader()) }.body()
+
+    override suspend fun setConsent(type: String, granted: Boolean, policyVersion: String) {
+        client.post(auth("/me/consent")) {
+            contentType(ContentType.Application.Json)
+            header("Authorization", authHeader())
+            setBody(ConsentRequest(type, policyVersion, granted))
+        }
+    }
+
+    override suspend fun getUsage(): UsageDto =
+        client.get(auth("/me/usage")) { header("Authorization", authHeader()) }.body()
 
     override fun close() = client.close()
 

@@ -1,5 +1,6 @@
 package com.foliomind.core.network
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** DTOs mirroring the backend /api/v1 contract (see OpenAPI /v3/api-docs). */
@@ -65,4 +66,26 @@ data class SummaryResponse(
     val summary: String,
     val evidence: List<Evidence> = emptyList(),
     val insufficientEvidence: Boolean = false
+)
+
+@Serializable
+data class ConsentStatus(
+    @SerialName("AI_PROCESSING") val aiProcessing: Boolean = false,
+    @SerialName("TRANSLATION") val translation: Boolean = false
+)
+
+@Serializable
+data class ConsentRequest(
+    val type: String,
+    val policyVersion: String,
+    val granted: Boolean
+)
+
+@Serializable
+data class UsageDto(
+    val tier: String = "FREE",
+    val aiUsedToday: Long = 0,
+    val aiLimitPerDay: Int = 0,
+    val translationUnitsThisMonth: Long = 0,
+    val translationLimitPerMonth: Int = 0
 )

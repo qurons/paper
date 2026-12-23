@@ -35,12 +35,14 @@ import com.foliomind.feature.import.ImportViewModel
 import com.foliomind.feature.library.DocumentUiModel
 import com.foliomind.feature.library.LibraryScreen
 import com.foliomind.feature.library.LibraryViewModel
+import com.foliomind.feature.settings.SettingsScreen
+import com.foliomind.feature.settings.SettingsViewModel
 import com.foliomind.onboarding.OnboardingCopy
 import com.foliomind.onboarding.OnboardingStep
 import com.foliomind.onboarding.ui.LanguageSelectorScreen
 import com.foliomind.onboarding.ui.OnboardingScreen
 
-private enum class TopTab { LIBRARY, IMPORT, ASK }
+private enum class TopTab { LIBRARY, IMPORT, ASK, PROFILE }
 
 /**
  * Root composable: first-launch (language → onboarding), then a bottom-nav shell with Library,
@@ -90,6 +92,7 @@ private fun Shell(api: FolioApi) {
     val libraryVm = remember { LibraryViewModel(api) }
     val assistantVm = remember { AssistantViewModel(api) }
     val importVm = remember { ImportViewModel(api) }
+    val settingsVm = remember { SettingsViewModel(api) }
 
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -112,6 +115,8 @@ private fun Shell(api: FolioApi) {
                     icon = { Text("+") }, label = { Text("Import") })
                 NavigationBarItem(selected = tab == TopTab.ASK, onClick = { tab = TopTab.ASK },
                     icon = { Text("AI") }, label = { Text("Ask") })
+                NavigationBarItem(selected = tab == TopTab.PROFILE, onClick = { tab = TopTab.PROFILE },
+                    icon = { Text("⚙") }, label = { Text("Profile") })
             }
         }
     ) { padding ->
@@ -123,6 +128,7 @@ private fun Shell(api: FolioApi) {
                 onPick = { picker.launch("*/*") },
                 onDone = { importVm.reset(); libraryVm.refresh(); tab = TopTab.LIBRARY },
                 modifier = Modifier.padding(padding))
+            tab == TopTab.PROFILE -> SettingsRoute(settingsVm, modifier = Modifier.padding(padding))
             tab == TopTab.LIBRARY -> LibraryRoute(libraryVm, onOpen = { openDoc = it },
                 onImport = { tab = TopTab.IMPORT }, modifier = Modifier.padding(padding))
             else -> AssistantRoute(assistantVm, libraryVm, modifier = Modifier.padding(padding))
@@ -151,6 +157,16 @@ private fun LibraryRoute(vm: LibraryViewModel, onOpen: (DocumentUiModel) -> Unit
 private fun ImportRoute(vm: ImportViewModel, onPick: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
     val state by vm.state.collectAsState()
     ImportScreen(state = state, onPickFile = onPick, onDone = onDone, modifier = modifier)
+}
+
+@Composable
+private fun SettingsRoute(vm: SettingsViewModel, modifier: Modifier = Modifier) {
+    val state by vm.state.collectAsState()
+    SettingsScreen(
+        consent = state.consent, usage = state.usage, error = state.error,
+        onAiConsent = vm::setAiConsent, onTranslationConsent = vm::setTranslationConsent,
+        modifier = modifier
+    )
 }
 
 @Composable

@@ -20,6 +20,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] Mobile: Ktor HTTP client + `FolioApi` repository; Library/Detail/Assistant screens wired to `/api/v1` (list, summarize, ask w/ citations)
 - [V] Mobile: ViewModel unit tests (`FolioApi` interface + fake; `gradlew :composeApp:testDebugUnitTest` → 6 tests green)
 - [V] Mobile: import flow — file picker (GetContent) → createUploadIntent → PUT to presigned URL → upload-complete; `ImportViewModel`/`ImportScreen` (unit-tested)
+- [V] Mobile: Profile/Settings — AI + translation consent toggles (`/me/consent`) and usage transparency (`/me/usage`) via `SettingsViewModel`/`SettingsScreen` (unit-tested)
 - [ ] Mobile: KMP shared modules + iOS targets (deferred — needs macOS host / pinned CM version matrix)
 - [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
@@ -271,6 +272,16 @@ green** (verified via test-results XML). Backend `mvn test` → **45/45 green**.
 
 **Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL** (APK ~11.1 MB);
 `gradlew :composeApp:testDebugUnitTest` → **8/8 tests green**; backend `mvn test` → **45/45 green**.
+
+### 2026-12-23 — Session 14: Mobile consent + usage (Profile/Settings)
+- `FolioApi` += `getConsent/setConsent/getUsage` (Ktor impl) and `ConsentStatus`/`ConsentRequest`/
+  `UsageDto` DTOs.
+- `SettingsViewModel` (optimistic consent toggle with revert-on-failure + usage load) and
+  `SettingsScreen` (AI/translation consent switches, usage card, privacy note). Added a Profile tab.
+- `SettingsViewModelTest` covers load, toggle→API, and revert-on-failure.
+
+**Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL**;
+`gradlew :composeApp:testDebugUnitTest` → **11/11 green**; backend `mvn test` → **45/45 green**.
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
