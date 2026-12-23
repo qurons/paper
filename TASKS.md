@@ -16,6 +16,8 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] P0 Monorepo/repository structure (`backend/`, `mobile/`, `infra/`, `docs/`, git initialised)
 - [x] P0 CI, formatting, tests, dependency scanning → backend CI + OpenAPI contract step; mobile CI + dep-scan pending
 - [V] P0 OpenAPI contract (springdoc /v3/api-docs + bearer scheme; OpenApiContractTest fails on route removal)
+- [V] Mobile: Android debug build runs (`gradlew :composeApp:assembleDebug` → APK); library + document-detail screens (docs 26 §4.6-4.7)
+- [ ] Mobile: KMP shared modules + iOS targets (deferred — needs macOS host / pinned CM version matrix)
 - [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
 - [~] P1 Tracing and metrics baseline (Actuator health/metrics live; tracing pending)
@@ -222,6 +224,16 @@ flow and a token-works-before / rejected-after logout test).
   is removed/renamed). CI runs it as an explicit "OpenAPI contract check" step.
 
 **Verification (this session):** `mvn test` → **BUILD SUCCESS, 45/45 green** (adds OpenAPI contract test).
+
+### 2026-12-23 — Session 10: Mobile library + document-detail, Android build verified
+- Added `feature/library` (`DocumentUiModel`, `LibraryScreen`: search, rows with type/pages/status,
+  empty state) and `feature/documentdetail` (`DocumentDetailScreen`: Overview/Pages/AI/Activity tabs,
+  action row, citation card). Wired `App.kt`: first-launch → Library → Document detail.
+- Pivoted the mobile module to the **proven Android toolchain on this machine** (Gradle 9.3.1, AGP 9.1.0,
+  Kotlin 2.2.10, Compose BOM 2024.09.00, compileSdk 36.1, minSdk 24) because the installed SDK has no
+  android-35 and iOS/KMP targets can't build on Windows. AGP 9.x bundles Kotlin (no separate kotlin plugin).
+- **Verified:** `gradlew :composeApp:assembleDebug` → **BUILD SUCCESSFUL**, APK
+  `composeApp/build/outputs/apk/debug/composeApp-debug.apk` (~9.3 MB). Backend `mvn test` still 45/45.
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
