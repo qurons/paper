@@ -7,6 +7,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
@@ -30,6 +31,10 @@ interface FolioApi {
     suspend fun getConsent(): ConsentStatus
     suspend fun setConsent(type: String, granted: Boolean, policyVersion: String = "v1")
     suspend fun getUsage(): UsageDto
+    suspend fun createTranslation(documentId: String, targetLanguage: String, mode: String, sourceLanguage: String?): TranslationJobDto
+    suspend fun getTranslationPages(jobId: String): List<TranslationPageDto>
+    suspend fun correctSegment(jobId: String, segmentId: String, translatedText: String): TranslationJobDto
+    suspend fun finalizeTranslation(jobId: String): TranslationJobDto
     fun close()
 }
 
@@ -112,6 +117,35 @@ class KtorFolioApi(
 
     override suspend fun getUsage(): UsageDto =
         client.get(auth("/me/usage")) { header("Authorization", authHeader()) }.body()
+
+    override suspend fun createTranslation(
+        documentId: String, targetLanguage: String, mode: String, sourceLanguage: String?
+    ): TranslationJobDto =
+        client.post(auth("/documents/$documentId/translations")) {
+            contentType(ContentType.Application.Json)
+            header("Authorization", authHeader())
+            setBody(kotlinx.serialization.json.buildJsonObject {
+                put("targetLanguage", kotlinx.serialization.json.JsonPrimitive(targetLanguage))
+                put("mode", kotlinx.serialization.json.JsonPrimitive(mode))
+                if (sourceLanguage != null) put("sourceLanguage", kotlinx.serialization.json.JsonPrimitive(sourceLanguage))
+            })
+        }.body()
+
+    override suspend fun getTranslationPages(jobId: String): List<TranslationPageDto> =
+        client.get(auth("/translations/$jobId/pages")) { header("Authorization", authHeader()) }.body()
+
+    override suspend fun correctSegment(jobId: String, segmentId: String, translatedText: String): TranslationJobDto =
+        client.patch(auth("/translations/$jobId/segments/$segmentId")) {
+            contentType(ContentType.Application.Json)
+            header("Authorization", authHeader())
+            setBody(SegmentCorrectionRequest(translatedText))
+        }.body()
+
+    override suspend fun finalizeTranslation(jobId: String): TranslationJobDto =
+        client.post(auth("/translations/$jobId/finalize")) {
+            contentType(ContentType.Application.Json)
+            header("Authorization", authHeader())
+        }.body()
 
     override fun close() = client.close()
 

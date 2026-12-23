@@ -6,6 +6,9 @@ import com.foliomind.core.network.ConsentStatus
 import com.foliomind.core.network.DocumentDto
 import com.foliomind.core.network.FolioApi
 import com.foliomind.core.network.SummaryResponse
+import com.foliomind.core.network.TranslationJobDto
+import com.foliomind.core.network.TranslationPageDto
+import com.foliomind.core.network.SegmentDto
 import com.foliomind.core.network.UploadIntentRequest
 import com.foliomind.core.network.UploadIntentResponse
 import com.foliomind.core.network.UsageDto
@@ -66,6 +69,38 @@ open class FakeFolioApi(
     }
 
     override suspend fun getUsage(): UsageDto = usage
+
+    private val defaultJob = TranslationJobDto(
+        jobId = "tj1", sourceDocumentId = "d", targetLanguage = "ru",
+        mode = "LAYOUT_PRESERVING", status = "REVIEW_REQUIRED", progress = 100,
+        warnings = listOf("low_ocr_confidence")
+    )
+    private val defaultPages = listOf(
+        TranslationPageDto(
+            pageNumber = 1, fidelityStatus = "NEEDS_REVIEW", warnings = listOf("low_ocr_confidence"),
+            segments = listOf(SegmentDto(segmentId = "s1", sourceText = "Hello", translatedText = "Privet", reviewStatus = "PENDING"))
+        )
+    )
+    var createTranslationFor: String? = null
+    var correctedSegment: Triple<String, String, String>? = null
+    var finalizedJobId: String? = null
+
+    override suspend fun createTranslation(documentId: String, targetLanguage: String, mode: String, sourceLanguage: String?): TranslationJobDto {
+        createTranslationFor = documentId
+        return defaultJob
+    }
+
+    override suspend fun getTranslationPages(jobId: String): List<TranslationPageDto> = defaultPages
+
+    override suspend fun correctSegment(jobId: String, segmentId: String, translatedText: String): TranslationJobDto {
+        correctedSegment = Triple(jobId, segmentId, translatedText)
+        return defaultJob
+    }
+
+    override suspend fun finalizeTranslation(jobId: String): TranslationJobDto {
+        finalizedJobId = jobId
+        return defaultJob.copy(status = "COMPLETED")
+    }
 
     override fun close() {}
 }

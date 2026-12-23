@@ -89,3 +89,35 @@ data class UsageDto(
     val translationUnitsThisMonth: Long = 0,
     val translationLimitPerMonth: Int = 0
 )
+
+@Serializable
+data class TranslationJobDto(
+    val jobId: String,
+    val sourceDocumentId: String,
+    val sourceLanguage: String? = null,
+    val targetLanguage: String,
+    val mode: String,
+    val status: String,
+    val progress: Int = 0,
+    val warnings: List<String> = emptyList()
+)
+
+@Serializable
+data class SegmentDto(
+    val segmentId: String,
+    val sourceText: String = "",
+    val translatedText: String = "",
+    val confidence: Double? = null,
+    val reviewStatus: String = "AUTO"
+)
+
+@Serializable
+data class TranslationPageDto(
+    val pageNumber: Int,
+    val fidelityStatus: String? = null,
+    val warnings: List<String> = emptyList(),
+    val segments: List<SegmentDto> = emptyList()
+)
+
+@Serializable
+data class SegmentCorrectionRequest(val translatedText: String)

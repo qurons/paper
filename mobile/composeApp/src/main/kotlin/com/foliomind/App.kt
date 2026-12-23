@@ -37,6 +37,8 @@ import com.foliomind.feature.library.LibraryScreen
 import com.foliomind.feature.library.LibraryViewModel
 import com.foliomind.feature.settings.SettingsScreen
 import com.foliomind.feature.settings.SettingsViewModel
+import com.foliomind.feature.translation.TranslationScreen
+import com.foliomind.feature.translation.TranslationViewModel
 import com.foliomind.onboarding.OnboardingCopy
 import com.foliomind.onboarding.OnboardingStep
 import com.foliomind.onboarding.ui.LanguageSelectorScreen
@@ -89,6 +91,7 @@ fun App() {
 private fun Shell(api: FolioApi) {
     var tab by remember { mutableStateOf(TopTab.LIBRARY) }
     var openDoc by remember { mutableStateOf<DocumentUiModel?>(null) }
+    var translatingDoc by remember { mutableStateOf<DocumentUiModel?>(null) }
     val libraryVm = remember { LibraryViewModel(api) }
     val assistantVm = remember { AssistantViewModel(api) }
     val importVm = remember { ImportViewModel(api) }
@@ -122,8 +125,10 @@ private fun Shell(api: FolioApi) {
     ) { padding ->
         val doc = openDoc
         when {
+            translatingDoc != null -> TranslationRoute(api, translatingDoc!!.id,
+                onBack = { translatingDoc = null }, modifier = Modifier.padding(padding))
             doc != null -> DocumentDetailRoute(api, doc, onBack = { openDoc = null },
-                modifier = Modifier.padding(padding))
+                onTranslate = { translatingDoc = doc }, modifier = Modifier.padding(padding))
             tab == TopTab.IMPORT -> ImportRoute(importVm,
                 onPick = { picker.launch("*/*") },
                 onDone = { importVm.reset(); libraryVm.refresh(); tab = TopTab.LIBRARY },
@@ -170,13 +175,27 @@ private fun SettingsRoute(vm: SettingsViewModel, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun DocumentDetailRoute(api: FolioApi, doc: DocumentUiModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
+private fun DocumentDetailRoute(api: FolioApi, doc: DocumentUiModel, onBack: () -> Unit, onTranslate: () -> Unit, modifier: Modifier = Modifier) {
     val vm = remember(doc.id) { DocumentDetailViewModel(api, doc.id) }
     val summary by vm.summary.collectAsState()
     val answers by vm.answers.collectAsState()
     DocumentDetailScreen(
         document = doc, summary = summary, answers = answers, onBack = onBack,
-        onSummarize = vm::summarize, onAsk = {}, onTranslate = {}, onExport = {}, modifier = modifier
+        onSummarize = vm::summarize, onAsk = {}, onTranslate = onTranslate, onExport = {}, modifier = modifier
+    )
+}
+
+@Composable
+private fun TranslationRoute(api: FolioApi, documentId: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val vm = remember(documentId) { TranslationViewModel(api, documentId) }
+    val job by vm.job.collectAsState()
+    val pages by vm.pages.collectAsState()
+    val busy by vm.busy.collectAsState()
+    val error by vm.error.collectAsState()
+    TranslationScreen(
+        job = job, pages = pages, busy = busy, error = error,
+        onStart = vm::start, onCorrect = vm::correct, onFinalize = vm::finalize, onBack = onBack,
+        modifier = modifier
     )
 }
 

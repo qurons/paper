@@ -21,6 +21,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] Mobile: ViewModel unit tests (`FolioApi` interface + fake; `gradlew :composeApp:testDebugUnitTest` → 6 tests green)
 - [V] Mobile: import flow — file picker (GetContent) → createUploadIntent → PUT to presigned URL → upload-complete; `ImportViewModel`/`ImportScreen` (unit-tested)
 - [V] Mobile: Profile/Settings — AI + translation consent toggles (`/me/consent`) and usage transparency (`/me/usage`) via `SettingsViewModel`/`SettingsScreen` (unit-tested)
+- [V] Mobile: translation flow — create job → page/segment preview → segment correction → finalize via `TranslationViewModel`/`TranslationScreen` (unit-tested)
 - [ ] Mobile: KMP shared modules + iOS targets (deferred — needs macOS host / pinned CM version matrix)
 - [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
@@ -282,6 +283,16 @@ green** (verified via test-results XML). Backend `mvn test` → **45/45 green**.
 
 **Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL**;
 `gradlew :composeApp:testDebugUnitTest` → **11/11 green**; backend `mvn test` → **45/45 green**.
+
+### 2026-12-23 — Session 15: Mobile translation flow
+- `FolioApi` += `createTranslation/getTranslationPages/correctSegment/finalizeTranslation` (Ktor, incl.
+  PATCH) and translation DTOs (`TranslationJobDto`, `TranslationPageDto`, `SegmentDto`, correction).
+- `TranslationViewModel` (job → pages → correct → finalize) + `TranslationScreen` (target/mode, page
+  preview, editable segments with Save, warnings, finalize). Reached from Document detail → Translate.
+- `FakeFolioApi` extended; `TranslationViewModelTest` covers start, correct, finalize→COMPLETED.
+
+**Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL** (APK ~11.3 MB);
+`gradlew :composeApp:testDebugUnitTest` → **14/14 green**; backend `mvn test` → **45/45 green**.
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
