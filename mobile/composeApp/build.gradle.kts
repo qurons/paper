@@ -14,6 +14,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1.0"
+        manifestPlaceholders["appAuthRedirectScheme"] = "io.foliomind.app"
     }
 
     buildTypes {
@@ -52,6 +53,7 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
+    implementation(libs.appauth)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

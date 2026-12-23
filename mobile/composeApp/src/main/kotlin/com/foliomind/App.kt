@@ -1,5 +1,6 @@
 package com.foliomind
 
+import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,9 +25,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import com.foliomind.core.UiState
+import com.foliomind.core.auth.AuthManager
+import com.foliomind.core.auth.InMemoryTokenStore
+import com.foliomind.core.auth.TokenStore
 import com.foliomind.core.network.FolioApi
 import com.foliomind.core.network.KtorFolioApi
 import com.foliomind.design.FolioTheme
+import com.foliomind.feature.auth.SignInScreen
 import com.foliomind.feature.assistant.AssistantScreen
 import com.foliomind.feature.assistant.AssistantViewModel
 import com.foliomind.feature.documentdetail.DocumentDetailScreen
@@ -67,8 +72,14 @@ fun App() {
         var entered by remember { mutableStateOf(false) }
 
         if (entered) {
-            val api = remember { KtorFolioApi() }
-            Shell(api, onLogout = { entered = false })
+            val tokenStore = remember { InMemoryTokenStore() }
+            val api = remember(tokenStore) { KtorFolioApi(tokenProvider = { tokenStore.accessToken() ?: "dev-token" }) }
+            var authed by remember { mutableStateOf(tokenStore.isAuthenticated()) }
+            if (authed) {
+                Shell(api, onLogout = { tokenStore.clear(); authed = false })
+            } else {
+                AuthGate(tokenStore, onSignedIn = { authed = true })
+            }
             return@FolioTheme
         }
 
@@ -259,4 +270,25 @@ private fun PaywallRoute(api: FolioApi, onBack: () -> Unit, modifier: Modifier =
 @Composable
 private fun Centered(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
+}
+
+@Composable
+private fun AuthGate(tokenStore: TokenStore, onSignedIn: () -> Unit) {
+    val context = LocalContext.current
+    val authManager = remember(context) { AuthManager(context, tokenStore) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    SignInScreen(
+        busy = busy, error = error,
+        onSignIn = {
+            val activity = context as? Activity
+            if (activity == null) { error = "Sign-in needs an Activity"; return@SignInScreen }
+            busy = true; error = null
+            authManager.start(activity) { ok ->
+                busy = false
+                if (ok) onSignedIn() else error = "Sign-in failed or was cancelled"
+            }
+        }
+    )
 }

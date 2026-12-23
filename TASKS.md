@@ -25,6 +25,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] Mobile: subscription/paywall (`/billing/*` + restore) and logout UI via `SubscriptionViewModel`/`PaywallScreen` (unit-tested)
 - [V] Mobile: Search screen (`/search`, ranked hits) and Reminders/Activity screen (list/create/complete/delete) via ViewModels (unit-tested)
 - [V] Mobile: account export/delete (`/account/export`, DELETE `/account`) + document tags UI (add/remove chips) — unit-tested
+- [V] Mobile: AppAuth OIDC login against the Keycloak realm (auth-code + PKCE); FolioApi sends the real bearer token
 - [ ] Mobile: KMP shared modules + iOS targets (deferred — needs macOS host / pinned CM version matrix)
 - [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
@@ -372,6 +373,21 @@ by default); with `-Dfoliomind.postgres.it=true` the Postgres FTS+vector integra
 
 **Verification (this session):** default `mvn test` → **47 run, 0 failures, 2 skipped**; Keycloak IT →
 **1/1 green** against the running realm. Committed and pushed to `origin/main`.
+
+### 2026-12-23 — Session 22: Mobile AppAuth OIDC login
+- Added `net.openid:appauth:0.11.1`; `core/auth`: `AuthConfig` (Keycloak realm endpoints),
+  `TokenStore` (+ `InMemoryTokenStore`), `AuthManager` (authorization-code + PKCE via
+  `performAuthorizationRequest` + PendingIntent; `AuthHolder` routes the redirect from
+  `MainActivity.onNewIntent` and exchanges the code for tokens).
+- `SignInScreen` + `AuthGate` in `App.kt`: after onboarding, sign in via Keycloak; the resulting
+  access token feeds `KtorFolioApi`'s bearer token provider, so `/me`, documents, etc. use the real
+  token. Manifest: `appAuthRedirectScheme` placeholder (removed the hand-written receiver activity).
+- Tests: `TokenStoreTest`, `AuthConfigTest`.
+
+**Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL** (APK ~12.5 MB);
+`gradlew :composeApp:testDebugUnitTest` → **27/27 green**; backend `mvn test` → **47 run / 2 skipped**.
+(Found via javap: AppAuth field is `authorizationCode`, not `code`; `prepareAuthorizationRequestIntent`
+is private in 0.11.1 → used `performAuthorizationRequest` + PendingIntent.)
 
 ## Next up (recommended order)
 Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,
