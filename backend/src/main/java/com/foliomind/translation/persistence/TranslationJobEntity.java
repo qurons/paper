@@ -10,12 +10,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.Instant;
-import java.util.UUID;
 
 /**
  * Translation job aggregate root (docs 25 §7). Never mutates the source document; outputs are
@@ -28,60 +27,59 @@ import java.util.UUID;
 @NoArgsConstructor
 public class TranslationJobEntity {
 
-    @Id
-    @Column(name = "id", nullable = false, updatable = false)
-    private UUID id;
+  @Id
+  @Column(name = "id", nullable = false, updatable = false)
+  private UUID id;
 
-    @Column(name = "owner_id", nullable = false, updatable = false)
-    private UUID ownerId;
+  @Column(name = "owner_id", nullable = false, updatable = false)
+  private UUID ownerId;
 
-    @Column(name = "source_document_id", nullable = false, updatable = false)
-    private UUID sourceDocumentId;
+  @Column(name = "source_document_id", nullable = false, updatable = false)
+  private UUID sourceDocumentId;
 
-    @Column(name = "source_version_id")
-    private String sourceVersionId;
+  @Column(name = "source_version_id")
+  private String sourceVersionId;
 
-    @Column(name = "target_language", nullable = false)
-    private String targetLanguage;
+  @Column(name = "target_language", nullable = false)
+  private String targetLanguage;
 
-    @Column(name = "source_language")
-    private String sourceLanguage;
+  @Column(name = "source_language")
+  private String sourceLanguage;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "mode", nullable = false)
-    private TranslationMode mode;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "mode", nullable = false)
+  private TranslationMode mode;
 
-    @Column(name = "options_json", columnDefinition = "text")
-    private String optionsJson;
+  @Column(name = "options_json", columnDefinition = "text")
+  private String optionsJson;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false)
-    private TranslationStatus status;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "status", nullable = false)
+  private TranslationStatus status;
 
-    @Column(name = "progress", nullable = false)
-    private int progress;
+  @Column(name = "progress", nullable = false)
+  private int progress;
 
-    @Column(name = "error_code")
-    private String errorCode;
+  @Column(name = "error_code")
+  private String errorCode;
 
-    @Column(name = "idempotency_key")
-    private String idempotencyKey;
+  @Column(name = "idempotency_key")
+  private String idempotencyKey;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+  @Column(name = "created_at", nullable = false, updatable = false)
+  private Instant createdAt;
 
-    @Column(name = "completed_at")
-    private Instant completedAt;
+  @Column(name = "completed_at")
+  private Instant completedAt;
 
-    @PrePersist
-    void onCreate() {
-        if (id == null) id = UUID.randomUUID();
-        Instant now = Instant.now();
-        createdAt = now;
-        if (status == null) status = TranslationStatus.QUEUED;
-    }
+  @PrePersist
+  void onCreate() {
+    if (id == null) id = UUID.randomUUID();
+    Instant now = Instant.now();
+    createdAt = now;
+    if (status == null) status = TranslationStatus.QUEUED;
+  }
 
-    @PreUpdate
-    void onUpdate() {
-    }
+  @PreUpdate
+  void onUpdate() {}
 }

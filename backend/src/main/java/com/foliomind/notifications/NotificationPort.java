@@ -9,11 +9,9 @@ import java.util.UUID;
  */
 public interface NotificationPort {
 
-    SendResult send(NotificationMessage message);
+  SendResult send(NotificationMessage message);
 
-    record NotificationMessage(UUID userId, String title, String body, String deepLink) {
-    }
+  record NotificationMessage(UUID userId, String title, String body, String deepLink) {}
 
-    record SendResult(boolean delivered, String providerMessageId) {
-    }
+  record SendResult(boolean delivered, String providerMessageId) {}
 }

@@ -31,6 +31,8 @@ fun SettingsScreen(
     usage: UsageDto?,
     error: String?,
     accountMessage: String? = null,
+    isDark: Boolean = false,
+    onToggleDark: (Boolean) -> Unit = {},
     onAiConsent: (Boolean) -> Unit,
     onTranslationConsent: (Boolean) -> Unit,
     onManageSubscription: () -> Unit,
@@ -76,6 +78,15 @@ fun SettingsScreen(
 
         error?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = FolioColors.Error)
+        }
+
+        SectionCard("Appearance") {
+            ConsentRow(
+                title = "Dark theme",
+                subtitle = "Follows the system by default; toggle to override.",
+                checked = isDark,
+                onChecked = onToggleDark
+            )
         }
 
         SectionCard("Account") {

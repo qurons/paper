@@ -5,11 +5,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.util.UUID;
 
 /** Per-page translation result with fidelity status and warnings (docs 25 §7). */
 @Entity
@@ -19,27 +18,27 @@ import java.util.UUID;
 @NoArgsConstructor
 public class TranslationPageEntity {
 
-    @Id
-    @Column(name = "id", nullable = false, updatable = false)
-    private UUID id;
+  @Id
+  @Column(name = "id", nullable = false, updatable = false)
+  private UUID id;
 
-    @Column(name = "translation_job_id", nullable = false, updatable = false)
-    private UUID translationJobId;
+  @Column(name = "translation_job_id", nullable = false, updatable = false)
+  private UUID translationJobId;
 
-    @Column(name = "page_number", nullable = false)
-    private int pageNumber;
+  @Column(name = "page_number", nullable = false)
+  private int pageNumber;
 
-    @Column(name = "fidelity_status")
-    private String fidelityStatus;
+  @Column(name = "fidelity_status")
+  private String fidelityStatus;
 
-    @Column(name = "warnings_json", columnDefinition = "text")
-    private String warningsJson;
+  @Column(name = "warnings_json", columnDefinition = "text")
+  private String warningsJson;
 
-    @Column(name = "preview_object_key")
-    private String previewObjectKey;
+  @Column(name = "preview_object_key")
+  private String previewObjectKey;
 
-    @PrePersist
-    void onCreate() {
-        if (id == null) id = UUID.randomUUID();
-    }
+  @PrePersist
+  void onCreate() {
+    if (id == null) id = UUID.randomUUID();
+  }
 }

@@ -4,8 +4,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -15,7 +17,7 @@ import androidx.compose.ui.unit.sp
  * Material 3 light colour scheme derived from the Premium Minimal palette (docs 26 §2).
  * Radius: cards 16-20dp, controls 12-14dp, chips fully rounded.
  */
-private val FolioColorScheme = lightColorScheme(
+private val FolioLightScheme = lightColorScheme(
     primary = FolioColors.Primary,
     onPrimary = FolioColors.Surface,
     secondary = FolioColors.Secondary,
@@ -29,6 +31,23 @@ private val FolioColorScheme = lightColorScheme(
     outline = FolioColors.Border,
     error = FolioColors.Error,
     onError = FolioColors.Surface
+)
+
+/** Dark theme (docs 26 §9: light first, dark after contrast validation). */
+private val FolioDarkScheme = darkColorScheme(
+    primary = Color(0xFF9C8DFF),
+    onPrimary = Color(0xFF191A2E),
+    secondary = FolioColors.Secondary,
+    onSecondary = Color(0xFF191A2E),
+    tertiary = Color(0xFF3A3560),
+    background = Color(0xFF0F1020),
+    onBackground = Color(0xFFECECF5),
+    surface = Color(0xFF17182B),
+    onSurface = Color(0xFFECECF5),
+    onSurfaceVariant = Color(0xFFA0A1B4),
+    outline = Color(0xFF2A2B3D),
+    error = Color(0xFFE2727E),
+    onError = Color(0xFF1B0E10)
 )
 
 private val FolioShapes = Shapes(
@@ -50,9 +69,9 @@ private val FolioTypography = Typography(
 )
 
 @Composable
-fun FolioTheme(content: @Composable () -> Unit) {
+fun FolioTheme(darkTheme: Boolean = false, content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = FolioColorScheme,
+        colorScheme = if (darkTheme) FolioDarkScheme else FolioLightScheme,
         shapes = FolioShapes,
         typography = FolioTypography,
         content = content

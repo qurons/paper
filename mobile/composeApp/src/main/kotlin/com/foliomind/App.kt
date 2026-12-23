@@ -4,6 +4,7 @@ import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -65,7 +66,11 @@ private enum class TopTab { LIBRARY, SEARCH, ASK, ACTIVITY, PROFILE }
  */
 @Composable
 fun App() {
-    FolioTheme {
+    val systemDark = isSystemInDarkTheme()
+    var darkOverride by remember { mutableStateOf<Boolean?>(null) }
+    val darkTheme = darkOverride ?: systemDark
+
+    FolioTheme(darkTheme = darkTheme) {
         var step by remember { mutableStateOf(OnboardingStep.LANGUAGE) }
         var selectedLocale by remember { mutableStateOf(com.foliomind.locale.AppLocales.default) }
         var page by remember { mutableStateOf(0) }
@@ -76,7 +81,8 @@ fun App() {
             val api = remember(tokenStore) { KtorFolioApi(tokenProvider = { tokenStore.accessToken() ?: "dev-token" }) }
             var authed by remember { mutableStateOf(tokenStore.isAuthenticated()) }
             if (authed) {
-                Shell(api, onLogout = { tokenStore.clear(); authed = false })
+                Shell(api, onLogout = { tokenStore.clear(); authed = false },
+                    darkTheme = darkTheme, onToggleDark = { darkOverride = !darkTheme })
             } else {
                 AuthGate(tokenStore, onSignedIn = { authed = true })
             }
@@ -107,7 +113,7 @@ fun App() {
 }
 
 @Composable
-private fun Shell(api: FolioApi, onLogout: () -> Unit) {
+private fun Shell(api: FolioApi, onLogout: () -> Unit, darkTheme: Boolean, onToggleDark: (Boolean) -> Unit) {
     var tab by remember { mutableStateOf(TopTab.LIBRARY) }
     var openDoc by remember { mutableStateOf<DocumentUiModel?>(null) }
     var translatingDoc by remember { mutableStateOf<DocumentUiModel?>(null) }
@@ -166,7 +172,8 @@ private fun Shell(api: FolioApi, onLogout: () -> Unit) {
             tab == TopTab.ASK -> AssistantRoute(assistantVm, libraryVm, modifier = pad)
             tab == TopTab.PROFILE -> SettingsRoute(settingsVm,
                 onManageSubscription = { showPaywall = true },
-                onLogout = { ioScope.launch { runCatching { api.logout() }; onLogout() } }, modifier = pad)
+                onLogout = { ioScope.launch { runCatching { api.logout() }; onLogout() } },
+                isDark = darkTheme, onToggleDark = onToggleDark, modifier = pad)
             else -> LibraryRoute(libraryVm, onOpen = { openDoc = it },
                 onImport = { showImport = true }, modifier = pad)
         }
@@ -247,11 +254,11 @@ private fun AssistantRoute(assistantVm: AssistantViewModel, libraryVm: LibraryVi
 }
 
 @Composable
-private fun SettingsRoute(vm: SettingsViewModel, onManageSubscription: () -> Unit, onLogout: () -> Unit, modifier: Modifier = Modifier) {
+private fun SettingsRoute(vm: SettingsViewModel, onManageSubscription: () -> Unit, onLogout: () -> Unit, isDark: Boolean, onToggleDark: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val state by vm.state.collectAsState()
     val accountMessage by vm.accountMessage.collectAsState()
     SettingsScreen(consent = state.consent, usage = state.usage, error = state.error,
-        accountMessage = accountMessage,
+        accountMessage = accountMessage, isDark = isDark, onToggleDark = onToggleDark,
         onAiConsent = vm::setAiConsent, onTranslationConsent = vm::setTranslationConsent,
         onManageSubscription = onManageSubscription, onLogout = onLogout,
         onExport = vm::exportAccount, onDeleteAccount = vm::deleteAccount, modifier = modifier)

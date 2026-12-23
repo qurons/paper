@@ -1,36 +1,36 @@
 package com.foliomind.processing.persistence;
 
 import com.foliomind.processing.domain.JobStatus;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-
 public interface ProcessingJobRepository extends JpaRepository<ProcessingJobEntity, UUID> {
 
-    /**
-     * Candidate jobs ready to run. Actual lease acquisition should use
-     * {@code SELECT ... FOR UPDATE SKIP LOCKED} in a native query for horizontal worker
-     * safety; the foundation keeps this portable and the worker service sets {@code lockedUntil}.
-     */
-    @Query("""
+  /**
+   * Candidate jobs ready to run. Actual lease acquisition should use {@code SELECT ... FOR UPDATE
+   * SKIP LOCKED} in a native query for horizontal worker safety; the foundation keeps this portable
+   * and the worker service sets {@code lockedUntil}.
+   */
+  @Query(
+      """
             select j from ProcessingJobEntity j
              where j.status = :status
                and j.availableAt <= :now
              order by j.availableAt asc
             """)
-    List<ProcessingJobEntity> findClaimable(@Param("status") JobStatus status,
-                                            @Param("now") Instant now,
-                                            Pageable pageable);
+  List<ProcessingJobEntity> findClaimable(
+      @Param("status") JobStatus status, @Param("now") Instant now, Pageable pageable);
 
-    @Query("""
+  @Query(
+      """
             select j from ProcessingJobEntity j
              where j.status = com.foliomind.processing.domain.JobStatus.RUNNING
                and j.lockedUntil <= :now
             """)
-    List<ProcessingJobEntity> findExpiredLeases(@Param("now") Instant now);
+  List<ProcessingJobEntity> findExpiredLeases(@Param("now") Instant now);
 }

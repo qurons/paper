@@ -8,15 +8,14 @@ import java.time.Duration;
  */
 public interface ObjectStoragePort {
 
-    /** Generate a short-lived presigned PUT URL for uploading a single object. */
-    PresignedUrl generateUploadUrl(String objectKey, Duration expiry);
+  /** Generate a short-lived presigned PUT URL for uploading a single object. */
+  PresignedUrl generateUploadUrl(String objectKey, Duration expiry);
 
-    /** Generate a short-lived presigned GET URL for downloading a single object. */
-    PresignedUrl generateDownloadUrl(String objectKey, Duration expiry);
+  /** Generate a short-lived presigned GET URL for downloading a single object. */
+  PresignedUrl generateDownloadUrl(String objectKey, Duration expiry);
 
-    /** Permanently remove an object version. Idempotent. */
-    void delete(String objectKey);
+  /** Permanently remove an object version. Idempotent. */
+  void delete(String objectKey);
 
-    record PresignedUrl(String url, java.time.Instant expiresAt) {
-    }
+  record PresignedUrl(String url, java.time.Instant expiresAt) {}
 }

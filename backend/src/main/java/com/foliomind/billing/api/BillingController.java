@@ -17,26 +17,26 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/billing")
 public class BillingController {
 
-    private final EntitlementService entitlementService;
-    private final CurrentUserProvider currentUser;
+  private final EntitlementService entitlementService;
+  private final CurrentUserProvider currentUser;
 
-    public BillingController(EntitlementService entitlementService, CurrentUserProvider currentUser) {
-        this.entitlementService = entitlementService;
-        this.currentUser = currentUser;
-    }
+  public BillingController(EntitlementService entitlementService, CurrentUserProvider currentUser) {
+    this.entitlementService = entitlementService;
+    this.currentUser = currentUser;
+  }
 
-    @GetMapping("/entitlements")
-    public EntitlementResponse entitlements() {
-        return entitlementService.effective(currentUser.requireUserId());
-    }
+  @GetMapping("/entitlements")
+  public EntitlementResponse entitlements() {
+    return entitlementService.effective(currentUser.requireUserId());
+  }
 
-    @PostMapping("/google-play/verify")
-    public EntitlementResponse verify(@Valid @RequestBody VerifyPurchaseRequest request) {
-        return entitlementService.verifyGooglePlay(currentUser.requireUserId(), request);
-    }
+  @PostMapping("/google-play/verify")
+  public EntitlementResponse verify(@Valid @RequestBody VerifyPurchaseRequest request) {
+    return entitlementService.verifyGooglePlay(currentUser.requireUserId(), request);
+  }
 
-    @PostMapping("/restore")
-    public EntitlementResponse restore(@RequestParam(defaultValue = "google") String platform) {
-        return entitlementService.restore(currentUser.requireUserId(), platform);
-    }
+  @PostMapping("/restore")
+  public EntitlementResponse restore(@RequestParam(defaultValue = "google") String platform) {
+    return entitlementService.restore(currentUser.requireUserId(), platform);
+  }
 }

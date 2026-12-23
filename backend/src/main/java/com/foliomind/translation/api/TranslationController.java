@@ -7,12 +7,11 @@ import com.foliomind.translation.api.dto.TranslationJobDto;
 import com.foliomind.translation.api.dto.TranslationPageDto;
 import com.foliomind.translation.application.TranslationService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * Translation endpoints (docs 25 §8). All require authentication, ownership, and TRANSLATION
@@ -22,47 +21,49 @@ import java.util.UUID;
 @RequestMapping("/api/v1")
 public class TranslationController {
 
-    private final TranslationService translationService;
-    private final CurrentUserProvider currentUser;
+  private final TranslationService translationService;
+  private final CurrentUserProvider currentUser;
 
-    public TranslationController(TranslationService translationService, CurrentUserProvider currentUser) {
-        this.translationService = translationService;
-        this.currentUser = currentUser;
-    }
+  public TranslationController(
+      TranslationService translationService, CurrentUserProvider currentUser) {
+    this.translationService = translationService;
+    this.currentUser = currentUser;
+  }
 
-    @PostMapping("/documents/{documentId}/translations")
-    @ResponseStatus(HttpStatus.CREATED)
-    public TranslationJobDto create(@PathVariable UUID documentId,
-                                    @Valid @RequestBody CreateTranslationRequest request) {
-        return translationService.createJob(currentUser.requireUserId(), documentId, request);
-    }
+  @PostMapping("/documents/{documentId}/translations")
+  @ResponseStatus(HttpStatus.CREATED)
+  public TranslationJobDto create(
+      @PathVariable UUID documentId, @Valid @RequestBody CreateTranslationRequest request) {
+    return translationService.createJob(currentUser.requireUserId(), documentId, request);
+  }
 
-    @GetMapping("/translations/{jobId}")
-    public TranslationJobDto get(@PathVariable UUID jobId) {
-        return translationService.get(currentUser.requireUserId(), jobId);
-    }
+  @GetMapping("/translations/{jobId}")
+  public TranslationJobDto get(@PathVariable UUID jobId) {
+    return translationService.get(currentUser.requireUserId(), jobId);
+  }
 
-    @GetMapping("/translations/{jobId}/pages")
-    public List<TranslationPageDto> pages(@PathVariable UUID jobId) {
-        return translationService.pages(currentUser.requireUserId(), jobId);
-    }
+  @GetMapping("/translations/{jobId}/pages")
+  public List<TranslationPageDto> pages(@PathVariable UUID jobId) {
+    return translationService.pages(currentUser.requireUserId(), jobId);
+  }
 
-    @PatchMapping("/translations/{jobId}/segments/{segmentId}")
-    public TranslationJobDto correct(@PathVariable UUID jobId,
-                                     @PathVariable UUID segmentId,
-                                     @Valid @RequestBody SegmentCorrectionRequest request) {
-        return translationService.correctSegment(currentUser.requireUserId(), jobId, segmentId,
-                request.translatedText());
-    }
+  @PatchMapping("/translations/{jobId}/segments/{segmentId}")
+  public TranslationJobDto correct(
+      @PathVariable UUID jobId,
+      @PathVariable UUID segmentId,
+      @Valid @RequestBody SegmentCorrectionRequest request) {
+    return translationService.correctSegment(
+        currentUser.requireUserId(), jobId, segmentId, request.translatedText());
+  }
 
-    @PostMapping("/translations/{jobId}/finalize")
-    public TranslationJobDto finalize(@PathVariable UUID jobId) {
-        return translationService.finalizeJob(currentUser.requireUserId(), jobId);
-    }
+  @PostMapping("/translations/{jobId}/finalize")
+  public TranslationJobDto finalize(@PathVariable UUID jobId) {
+    return translationService.finalizeJob(currentUser.requireUserId(), jobId);
+  }
 
-    @GetMapping("/translations/{jobId}/download")
-    public Map<String, Object> download(@PathVariable UUID jobId) {
-        var url = translationService.download(currentUser.requireUserId(), jobId);
-        return Map.of("downloadUrl", url.url(), "expiresAt", url.expiresAt().toString());
-    }
+  @GetMapping("/translations/{jobId}/download")
+  public Map<String, Object> download(@PathVariable UUID jobId) {
+    var url = translationService.download(currentUser.requireUserId(), jobId);
+    return Map.of("downloadUrl", url.url(), "expiresAt", url.expiresAt().toString());
+  }
 }

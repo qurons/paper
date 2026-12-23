@@ -10,14 +10,10 @@ import jakarta.validation.constraints.Pattern;
  * validates file metadata independently of client declarations (docs 11 §5).
  */
 public record UploadIntentRequest(
-        @NotBlank @Pattern(regexp = "^[^/\\\\]+$", message = "fileName must not contain path separators")
+    @NotBlank
+        @Pattern(regexp = "^[^/\\\\]+$", message = "fileName must not contain path separators")
         String fileName,
-
-        @NotBlank String contentType,
-
-        @NotNull @Min(1) Long sizeBytes,
-
-        @Pattern(regexp = "^[0-9a-fA-F]{64}$", message = "sha256 must be a 64-char hex digest")
-        String sha256
-) {
-}
+    @NotBlank String contentType,
+    @NotNull @Min(1) Long sizeBytes,
+    @Pattern(regexp = "^[0-9a-fA-F]{64}$", message = "sha256 must be a 64-char hex digest")
+        String sha256) {}

@@ -1,10 +1,9 @@
 package com.foliomind.translation.persistence;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TranslationJobRepository extends JpaRepository<TranslationJobEntity, UUID> {
-    Optional<TranslationJobEntity> findByIdAndOwnerId(UUID id, UUID ownerId);
+  Optional<TranslationJobEntity> findByIdAndOwnerId(UUID id, UUID ownerId);
 }

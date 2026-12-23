@@ -8,9 +8,8 @@ import jakarta.validation.constraints.Pattern;
  * must be a valid IANA zone id.
  */
 public record UpdatePreferencesRequest(
-        @Pattern(regexp = "^[a-zA-Z]{2,3}(-[A-Za-z0-9]{2,8})*$", message = "locale must be a BCP-47 tag")
+    @Pattern(
+            regexp = "^[a-zA-Z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+            message = "locale must be a BCP-47 tag")
         String locale,
-
-        String timezone
-) {
-}
+    String timezone) {}

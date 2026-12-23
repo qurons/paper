@@ -1,5 +1,10 @@
 package com.foliomind.identity.api;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -7,38 +12,33 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.Instant;
-
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class LogoutRevocationTest {
 
-    @Autowired MockMvc mvc;
+  @Autowired MockMvc mvc;
 
-    private final String jti = "jti-" + System.nanoTime();
+  private final String jti = "jti-" + System.nanoTime();
 
-    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder asJwt(
-            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder req) {
-        return req.with(jwt().jwt(j -> j.claim("jti", jti)
-                .subject("logout-user-" + System.nanoTime())
-                .expiresAt(Instant.now().plusSeconds(3600))));
-    }
+  private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder asJwt(
+      org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder req) {
+    return req.with(
+        jwt()
+            .jwt(
+                j ->
+                    j.claim("jti", jti)
+                        .subject("logout-user-" + System.nanoTime())
+                        .expiresAt(Instant.now().plusSeconds(3600))));
+  }
 
-    @Test
-    void tokenWorksBeforeLogoutAndIsRejectedAfter() throws Exception {
-        mvc.perform(asJwt(get("/api/v1/me")))
-                .andExpect(status().isOk());
+  @Test
+  void tokenWorksBeforeLogoutAndIsRejectedAfter() throws Exception {
+    mvc.perform(asJwt(get("/api/v1/me"))).andExpect(status().isOk());
 
-        mvc.perform(asJwt(post("/api/v1/auth/logout")))
-                .andExpect(status().isNoContent());
+    mvc.perform(asJwt(post("/api/v1/auth/logout"))).andExpect(status().isNoContent());
 
-        // Same (still unexpired) token is now revoked.
-        mvc.perform(asJwt(get("/api/v1/me")))
-                .andExpect(status().isUnauthorized());
-    }
+    // Same (still unexpired) token is now revoked.
+    mvc.perform(asJwt(get("/api/v1/me"))).andExpect(status().isUnauthorized());
+  }
 }

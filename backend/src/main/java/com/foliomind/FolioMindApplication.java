@@ -9,9 +9,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 /**
  * FolioMind backend entry point.
  *
- * <p>Modular monolith (ADR-002): one deployable with strict package/module boundaries.
- * Each module owns its domain, application services, persistence adapters and public
- * internal interfaces. Cross-module repository access is avoided.
+ * <p>Modular monolith (ADR-002): one deployable with strict package/module boundaries. Each module
+ * owns its domain, application services, persistence adapters and public internal interfaces.
+ * Cross-module repository access is avoided.
  */
 @SpringBootApplication
 @ConfigurationPropertiesScan
@@ -19,7 +19,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class FolioMindApplication {
 
-    public static void main(String[] args) {
-        SpringApplication.run(FolioMindApplication.class, args);
-    }
+  public static void main(String[] args) {
+    SpringApplication.run(FolioMindApplication.class, args);
+  }
 }

@@ -19,19 +19,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
-    private final TokenRevocationService revocationService;
+  private final TokenRevocationService revocationService;
 
-    public AuthController(TokenRevocationService revocationService) {
-        this.revocationService = revocationService;
-    }
+  public AuthController(TokenRevocationService revocationService) {
+    this.revocationService = revocationService;
+  }
 
-    @PostMapping("/logout")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logout() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth instanceof JwtAuthenticationToken jwtAuth) {
-            Jwt jwt = jwtAuth.getToken();
-            revocationService.revoke(jwt.getId(), jwt.getExpiresAt());
-        }
+  @PostMapping("/logout")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void logout() {
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    if (auth instanceof JwtAuthenticationToken jwtAuth) {
+      Jwt jwt = jwtAuth.getToken();
+      revocationService.revoke(jwt.getId(), jwt.getExpiresAt());
     }
+  }
 }

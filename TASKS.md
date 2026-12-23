@@ -14,7 +14,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 
 ## Epic A — Foundation
 - [V] P0 Monorepo/repository structure (`backend/`, `mobile/`, `infra/`, `docs/`, git initialised)
-- [x] P0 CI, formatting, tests, dependency scanning → backend + mobile CI, OpenAPI contract step, Dependabot + OWASP dependency-check (security profile/workflow); formatting (spotless) pending
+- [x] P0 CI, formatting, tests, dependency scanning → backend CI (mvn test + OpenAPI + **spotless:check**), mobile CI, Dependabot, OWASP dependency-check
 - [V] P0 OpenAPI contract (springdoc /v3/api-docs + bearer scheme; OpenApiContractTest fails on route removal)
 - [V] Mobile: Android debug build runs (`gradlew :composeApp:assembleDebug` → APK); library + document-detail screens (docs 26 §4.6-4.7)
 - [V] Mobile: Ktor HTTP client + `FolioApi` repository; Library/Detail/Assistant screens wired to `/api/v1` (list, summarize, ask w/ citations)
@@ -388,6 +388,17 @@ by default); with `-Dfoliomind.postgres.it=true` the Postgres FTS+vector integra
 `gradlew :composeApp:testDebugUnitTest` → **27/27 green**; backend `mvn test` → **47 run / 2 skipped**.
 (Found via javap: AppAuth field is `authorizationCode`, not `code`; `prepareAuthorizationRequestIntent`
 is private in 0.11.1 → used `performAuthorizationRequest` + PendingIntent.)
+
+### 2026-12-23 — Session 23: Spotless formatting + dark theme
+- **Spotless (backend Maven)**: `spotless-maven-plugin` 2.43.0 with google-java-format 1.22.0 +
+  removeUnusedImports + importOrder, `check` bound to `verify` (so `mvn test` is unaffected). Added
+  `backend/.mvn/jvm.config` with the `--add-exports jdk.compiler/...` flags google-java-format needs
+  on JDK 21. Ran `spotless:apply` (170 files formatted); `spotless:check` passes. CI step added.
+- **Dark theme (mobile)**: `FolioTheme(darkTheme)` with a `darkColorScheme`; App follows the system
+  theme with a Settings "Dark theme" override toggle threaded Shell → SettingsRoute → SettingsScreen.
+
+**Verification (this session):** backend `mvn test` → **47 run / 2 skipped** and `mvn spotless:check` →
+**BUILD SUCCESS**; mobile `gradlew :composeApp:assembleDebug` + `:composeApp:testDebugUnitTest` → **green**.
 
 ## Next up (recommended order)
 Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,

@@ -16,21 +16,25 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
-    private static final String BEARER = "bearerAuth";
+  private static final String BEARER = "bearerAuth";
 
-    @Bean
-    OpenAPI folioMindOpenApi() {
-        return new OpenAPI()
-                .info(new Info()
-                        .title("FolioMind API")
-                        .version("v1")
-                        .description("Privacy-conscious, AI-powered document workspace API.")
-                        .contact(new Contact().name("FolioMind")))
-                .components(new Components().addSecuritySchemes(BEARER,
-                        new SecurityScheme()
-                                .type(SecurityScheme.Type.HTTP)
-                                .scheme("bearer")
-                                .bearerFormat("JWT")))
-                .addSecurityItem(new SecurityRequirement().addList(BEARER));
-    }
+  @Bean
+  OpenAPI folioMindOpenApi() {
+    return new OpenAPI()
+        .info(
+            new Info()
+                .title("FolioMind API")
+                .version("v1")
+                .description("Privacy-conscious, AI-powered document workspace API.")
+                .contact(new Contact().name("FolioMind")))
+        .components(
+            new Components()
+                .addSecuritySchemes(
+                    BEARER,
+                    new SecurityScheme()
+                        .type(SecurityScheme.Type.HTTP)
+                        .scheme("bearer")
+                        .bearerFormat("JWT")))
+        .addSecurityItem(new SecurityRequirement().addList(BEARER));
+  }
 }

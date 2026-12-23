@@ -5,9 +5,7 @@ import jakarta.validation.constraints.NotNull;
 
 /** Create translation job (docs 25 §8). */
 public record CreateTranslationRequest(
-        @NotBlank String targetLanguage,
-        @NotNull String mode,
-        String sourceLanguage,
-        String optionsJson
-) {
-}
+    @NotBlank String targetLanguage,
+    @NotNull String mode,
+    String sourceLanguage,
+    String optionsJson) {}

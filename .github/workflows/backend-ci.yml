@@ -21,6 +21,8 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Spotless format check
+        run: mvn -B -ntp spotless:check
       - name: Run tests
         run: mvn -B -ntp test
       - name: OpenAPI contract check

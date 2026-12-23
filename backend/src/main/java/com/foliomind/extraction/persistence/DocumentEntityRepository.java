@@ -1,12 +1,11 @@
 package com.foliomind.extraction.persistence;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface DocumentEntityRepository extends JpaRepository<DocumentEntityRecord, UUID> {
-    List<DocumentEntityRecord> findByDocumentId(UUID documentId);
+  List<DocumentEntityRecord> findByDocumentId(UUID documentId);
 
-    void deleteByDocumentId(UUID documentId);
+  void deleteByDocumentId(UUID documentId);
 }
