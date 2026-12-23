@@ -37,7 +37,7 @@ class SearchServiceTest {
         List<DocumentPageEntity> pages = pageRepository.findByDocumentIdOrderByPageNumberAsc(id);
         pages.get(0).setExtractedText(text);
         pageRepository.save(pages.get(0));
-        documentService.update(owner, id, new com.foliomind.documents.api.dto.UpdateDocumentRequest(title));
+        documentService.update(owner, id, new com.foliomind.documents.api.dto.UpdateDocumentRequest(title, null));
         return id;
     }
 

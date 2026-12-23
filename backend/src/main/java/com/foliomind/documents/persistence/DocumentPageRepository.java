@@ -11,6 +11,8 @@ public interface DocumentPageRepository extends JpaRepository<DocumentPageEntity
 
     List<DocumentPageEntity> findByDocumentIdOrderByPageNumberAsc(UUID documentId);
 
+    void deleteByDocumentId(UUID documentId);
+
     /**
      * Portable lexical search over extracted text, scoped by owner. In production this is
      * replaced by a PostgreSQL full-text GIN index (docs 12 §3); the JPQL form keeps the

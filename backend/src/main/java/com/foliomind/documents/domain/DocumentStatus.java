@@ -36,11 +36,11 @@ public enum DocumentStatus {
             Map.entry(UPLOADED, EnumSet.of(QUEUED, VALIDATION_FAILED, DELETION_PENDING)),
             Map.entry(QUEUED, EnumSet.of(PROCESSING, DELETION_PENDING)),
             Map.entry(PROCESSING, EnumSet.of(READY, PARTIALLY_READY, PROCESSING_FAILED, DELETION_PENDING)),
-            Map.entry(PARTIALLY_READY, EnumSet.of(PROCESSING, READY, DELETION_PENDING)),
-            Map.entry(READY, EnumSet.of(PROCESSING, DELETION_PENDING)),
+            Map.entry(PARTIALLY_READY, EnumSet.of(PROCESSING, QUEUED, READY, DELETION_PENDING)),
+            Map.entry(READY, EnumSet.of(PROCESSING, QUEUED, DELETION_PENDING)),
             Map.entry(UPLOAD_FAILED, EnumSet.of(UPLOAD_PENDING, DELETION_PENDING)),
             Map.entry(VALIDATION_FAILED, EnumSet.of(UPLOAD_PENDING, DELETION_PENDING)),
-            Map.entry(PROCESSING_FAILED, EnumSet.of(PROCESSING, DELETION_PENDING)),
+            Map.entry(PROCESSING_FAILED, EnumSet.of(PROCESSING, QUEUED, DELETION_PENDING)),
             Map.entry(DELETION_PENDING, EnumSet.of(DELETED)),
             Map.entry(DELETED, EnumSet.noneOf(DocumentStatus.class))
     );

@@ -8,4 +8,6 @@ import java.util.UUID;
 public interface DocumentChunkRepository extends JpaRepository<DocumentChunkEntity, UUID> {
 
     List<DocumentChunkEntity> findByDocumentIdIn(List<UUID> documentIds);
+
+    void deleteByDocumentId(UUID documentId);
 }

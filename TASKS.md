@@ -40,7 +40,8 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [ ] P0 PDF viewer (mobile)
 - [V] P0 OCR adapter and page text (pipeline persists pages+chunks; real engine behind benchmark)
 - [~] P0 Full-text search (title+content ranked, owner-scoped; Postgres GIN FTS pending)
-- [ ] P1 Tags and categories
+- [V] P1 Tags and categories (tag CRUD + list filter by tag/category, PATCH category)
+- [V] P1 Reprocess (POST /documents/{id}/reprocess: clears prior pages/chunks/entities, re-queues)
 
 ## Epic E — AI
 - [V] P0 LLM provider abstraction (port + mock)
@@ -190,6 +191,18 @@ and unconfirmed skipped, idempotent re-run).
 
 **Verification (this session):** `mvn test` → **BUILD SUCCESS, 37/37 green** (adds preferences +
 search ranking + owner-isolation tests).
+
+### 2026-12-23 — Session 7: Tags/categories + reprocess
+- **Tags (FR-005)**: `tag` + `document_tag` (Flyway V4), `TagService` (add/remove/list, owner-scoped,
+  unique per owner, idempotent add), endpoints `POST|GET|DELETE /documents/{id}/tags`, list filter
+  `?tag=`; `DocumentDto` now carries tag names.
+- **Categories**: `PATCH /documents/{id}` accepts `category` (validated enum); list filter `?category=`.
+- **Reprocess (docs 10 §6)**: `POST /documents/{id}/reprocess` — allowed from READY/PARTIALLY_READY/
+  PROCESSING_FAILED, clears prior pages/chunks/entities, transitions to QUEUED (new state-machine
+  edges) and re-enqueues an OCR job.
+
+**Verification (this session):** `mvn test` → **BUILD SUCCESS, 42/42 green** (adds tag CRUD+filter,
+category validation, reprocess clear+requeue, non-reprocessable rejection).
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.

@@ -1,18 +1,20 @@
 package com.foliomind.documents.api;
 
+import com.foliomind.documents.api.dto.AddTagRequest;
 import com.foliomind.documents.api.dto.DocumentDto;
+import com.foliomind.documents.api.dto.TagDto;
 import com.foliomind.documents.api.dto.UpdateDocumentRequest;
 import com.foliomind.documents.api.dto.UploadIntentRequest;
 import com.foliomind.documents.api.dto.UploadIntentResponse;
+import com.foliomind.documents.application.DocumentProcessingService;
 import com.foliomind.documents.application.DocumentService;
-import com.foliomind.ingestion.storage.ObjectStoragePort;
+import com.foliomind.documents.application.TagService;
 import com.foliomind.shared.security.CurrentUserProvider;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -26,10 +28,17 @@ import java.util.UUID;
 public class DocumentsController {
 
     private final DocumentService documentService;
+    private final TagService tagService;
+    private final DocumentProcessingService processingService;
     private final CurrentUserProvider currentUser;
 
-    public DocumentsController(DocumentService documentService, CurrentUserProvider currentUser) {
+    public DocumentsController(DocumentService documentService,
+                               TagService tagService,
+                               DocumentProcessingService processingService,
+                               CurrentUserProvider currentUser) {
         this.documentService = documentService;
+        this.tagService = tagService;
+        this.processingService = processingService;
         this.currentUser = currentUser;
     }
 
@@ -45,8 +54,10 @@ public class DocumentsController {
     }
 
     @GetMapping
-    public List<DocumentDto> list(@RequestParam(defaultValue = "50") int limit) {
-        return documentService.list(currentUser.requireUserId(), limit);
+    public List<DocumentDto> list(@RequestParam(defaultValue = "50") int limit,
+                                  @RequestParam(required = false) String tag,
+                                  @RequestParam(required = false) String category) {
+        return documentService.list(currentUser.requireUserId(), limit, tag, category);
     }
 
     @GetMapping("/{documentId}")
@@ -66,9 +77,32 @@ public class DocumentsController {
         return ResponseEntity.accepted().build();
     }
 
+    @PostMapping("/{documentId}/reprocess")
+    public Map<String, Object> reprocess(@PathVariable UUID documentId) {
+        var status = processingService.reprocess(currentUser.requireUserId(), documentId);
+        return Map.of("documentId", documentId.toString(), "status", status.name());
+    }
+
     @GetMapping("/{documentId}/download-url")
     public Map<String, Object> downloadUrl(@PathVariable UUID documentId) {
-        ObjectStoragePort.PresignedUrl url = documentService.downloadUrl(currentUser.requireUserId(), documentId);
+        var url = documentService.downloadUrl(currentUser.requireUserId(), documentId);
         return Map.of("downloadUrl", url.url(), "expiresAt", url.expiresAt().toString());
+    }
+
+    @PostMapping("/{documentId}/tags")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<TagDto> addTag(@PathVariable UUID documentId, @Valid @RequestBody AddTagRequest request) {
+        return tagService.addTag(currentUser.requireUserId(), documentId, request.name());
+    }
+
+    @GetMapping("/{documentId}/tags")
+    public List<TagDto> tags(@PathVariable UUID documentId) {
+        return tagService.tagsForDocument(currentUser.requireUserId(), documentId);
+    }
+
+    @DeleteMapping("/{documentId}/tags/{tagId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeTag(@PathVariable UUID documentId, @PathVariable UUID tagId) {
+        tagService.removeTag(currentUser.requireUserId(), documentId, tagId);
     }
 }
