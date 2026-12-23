@@ -24,7 +24,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] P0 Implement `/me`
 - [V] P0 Enforce owner-scoped authorization (repository + service + isolation test)
 - [ ] P0 Logout/session revocation
-- [ ] P1 Account export/delete
+- [V] P1 Account export/delete (POST /account/export, DELETE /account + deletion jobs)
 
 ## Epic C — Document ingestion
 - [ ] P0 File picker import (mobile)
@@ -56,7 +56,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] P0 Cross-tenant access tests
 - [~] P0 Signed URL expiry tests (TTL set; assertion pending)
 - [~] P0 Deletion propagation (worker drains DELETE jobs + object delete; full cascade pending)
-- [ ] P1 Export workflow
+- [V] P1 Export workflow (owner-scoped metadata export)
 
 ## Epic G — Monetization
 - [ ] P1 Usage metering
@@ -135,9 +135,10 @@ Continued the plan (owner: "reja bo'yicha davom et"). Delivered and build-verifi
 - **Translation**: entities + deterministic pipeline (extract→translate→reconstruct→validate→
   derived), page warnings/review states, segment correction, finalize, short-lived download.
 - **Billing**: verification port + mock, server-authoritative `EntitlementService`, `/billing/*`.
+- **Privacy**: `PrivacyService` + `/account/export`, `/account` delete (queues per-document delete jobs).
 
-**Verification (this session):** `mvn test` → **BUILD SUCCESS, 21/21 green** (adds pipeline,
-consent-required, summary, reminders, translation lifecycle, billing flows). Committed in 3 commits.
+**Verification (this session):** `mvn test` → **BUILD SUCCESS, 22/22 green** (adds pipeline,
+consent-required, summary, reminders, translation lifecycle, billing, export/delete flows). Committed in 3 commits.
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.

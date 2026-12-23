@@ -20,6 +20,8 @@ public interface DocumentRepository extends JpaRepository<DocumentEntity, UUID> 
 
     Optional<DocumentEntity> findByIdAndOwnerUserId(UUID id, UUID ownerUserId);
 
+    List<DocumentEntity> findByOwnerUserId(UUID ownerUserId);
+
     @Query("""
             select d from DocumentEntity d
             where d.ownerUserId = :owner
