@@ -1,10 +1,12 @@
 package com.foliomind
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -18,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import com.foliomind.core.UiState
 import com.foliomind.core.network.FolioApi
 import com.foliomind.core.network.KtorFolioApi
@@ -26,6 +29,9 @@ import com.foliomind.feature.assistant.AssistantScreen
 import com.foliomind.feature.assistant.AssistantViewModel
 import com.foliomind.feature.documentdetail.DocumentDetailScreen
 import com.foliomind.feature.documentdetail.DocumentDetailViewModel
+import com.foliomind.feature.import.ImportScreen
+import com.foliomind.feature.import.ImportState
+import com.foliomind.feature.import.ImportViewModel
 import com.foliomind.feature.library.DocumentUiModel
 import com.foliomind.feature.library.LibraryScreen
 import com.foliomind.feature.library.LibraryViewModel
@@ -34,11 +40,11 @@ import com.foliomind.onboarding.OnboardingStep
 import com.foliomind.onboarding.ui.LanguageSelectorScreen
 import com.foliomind.onboarding.ui.OnboardingScreen
 
-private enum class TopTab { LIBRARY, ASK }
+private enum class TopTab { LIBRARY, IMPORT, ASK }
 
 /**
- * Root composable: first-launch (language → onboarding), then a bottom-nav shell with Library and
- * Assistant, plus a Library → Document detail flow. Screens are wired to the backend via [FolioApi].
+ * Root composable: first-launch (language → onboarding), then a bottom-nav shell with Library,
+ * Import and Assistant, plus a Library → Document detail flow. Screens are wired to the backend.
  */
 @Composable
 fun App() {
@@ -83,12 +89,27 @@ private fun Shell(api: FolioApi) {
     var openDoc by remember { mutableStateOf<DocumentUiModel?>(null) }
     val libraryVm = remember { LibraryViewModel(api) }
     val assistantVm = remember { AssistantViewModel(api) }
+    val importVm = remember { ImportViewModel(api) }
+
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            val mime = context.contentResolver.getType(uri) ?: "application/octet-stream"
+            val name = uri.lastPathSegment?.substringAfterLast('/') ?: "document"
+            val bytes = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }.getOrNull() ?: ByteArray(0)
+            importVm.import(name, mime, bytes)
+        }
+    }
 
     Scaffold(
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(selected = tab == TopTab.LIBRARY, onClick = { tab = TopTab.LIBRARY },
                     icon = { Text("Docs") }, label = { Text("Documents") })
+                NavigationBarItem(selected = tab == TopTab.IMPORT, onClick = { tab = TopTab.IMPORT },
+                    icon = { Text("+") }, label = { Text("Import") })
                 NavigationBarItem(selected = tab == TopTab.ASK, onClick = { tab = TopTab.ASK },
                     icon = { Text("AI") }, label = { Text("Ask") })
             }
@@ -98,15 +119,19 @@ private fun Shell(api: FolioApi) {
         when {
             doc != null -> DocumentDetailRoute(api, doc, onBack = { openDoc = null },
                 modifier = Modifier.padding(padding))
-            tab == TopTab.LIBRARY -> LibraryRoute(libraryVm, onOpen = { openDoc = it },
+            tab == TopTab.IMPORT -> ImportRoute(importVm,
+                onPick = { picker.launch("*/*") },
+                onDone = { importVm.reset(); libraryVm.refresh(); tab = TopTab.LIBRARY },
                 modifier = Modifier.padding(padding))
+            tab == TopTab.LIBRARY -> LibraryRoute(libraryVm, onOpen = { openDoc = it },
+                onImport = { tab = TopTab.IMPORT }, modifier = Modifier.padding(padding))
             else -> AssistantRoute(assistantVm, libraryVm, modifier = Modifier.padding(padding))
         }
     }
 }
 
 @Composable
-private fun LibraryRoute(vm: LibraryViewModel, onOpen: (DocumentUiModel) -> Unit, modifier: Modifier = Modifier) {
+private fun LibraryRoute(vm: LibraryViewModel, onOpen: (DocumentUiModel) -> Unit, onImport: () -> Unit, modifier: Modifier = Modifier) {
     val state by vm.state.collectAsState()
     val query by vm.query.collectAsState()
     when (val s = state) {
@@ -117,9 +142,15 @@ private fun LibraryRoute(vm: LibraryViewModel, onOpen: (DocumentUiModel) -> Unit
         }
         is UiState.Success -> LibraryScreen(
             documents = s.data, query = query, onQueryChange = vm::setQuery,
-            onOpenDocument = onOpen, onScan = {}, onImport = vm::refresh, modifier = modifier
+            onOpenDocument = onOpen, onScan = onImport, onImport = onImport, modifier = modifier
         )
     }
+}
+
+@Composable
+private fun ImportRoute(vm: ImportViewModel, onPick: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+    val state by vm.state.collectAsState()
+    ImportScreen(state = state, onPickFile = onPick, onDone = onDone, modifier = modifier)
 }
 
 @Composable

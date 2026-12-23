@@ -19,6 +19,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] Mobile: Android debug build runs (`gradlew :composeApp:assembleDebug` → APK); library + document-detail screens (docs 26 §4.6-4.7)
 - [V] Mobile: Ktor HTTP client + `FolioApi` repository; Library/Detail/Assistant screens wired to `/api/v1` (list, summarize, ask w/ citations)
 - [V] Mobile: ViewModel unit tests (`FolioApi` interface + fake; `gradlew :composeApp:testDebugUnitTest` → 6 tests green)
+- [V] Mobile: import flow — file picker (GetContent) → createUploadIntent → PUT to presigned URL → upload-complete; `ImportViewModel`/`ImportScreen` (unit-tested)
 - [ ] Mobile: KMP shared modules + iOS targets (deferred — needs macOS host / pinned CM version matrix)
 - [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
@@ -260,6 +261,16 @@ flow and a token-works-before / rejected-after logout test).
 
 **Verification (this session):** `gradlew :composeApp:testDebugUnitTest` → **BUILD SUCCESSFUL, 6/6 tests
 green** (verified via test-results XML). Backend `mvn test` → **45/45 green**.
+
+### 2026-12-23 — Session 13: Mobile import/upload flow
+- `FolioApi` += `putBytes(presignedUrl, bytes, contentType)` and `markUploadComplete(id)` (Ktor impl).
+- `ImportViewModel` runs the full flow (intent → PUT → complete) with `Idle/Uploading/Success/Error`
+  state; `ImportScreen` shows progress/error/retry. `App.kt` adds an Import tab wired to the Android
+  `GetContent` file picker (reads bytes via ContentResolver, infers mime).
+- `FakeFolioApi` extended; `ImportViewModelTest` covers the happy path + empty-file rejection.
+
+**Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL** (APK ~11.1 MB);
+`gradlew :composeApp:testDebugUnitTest` → **8/8 tests green**; backend `mvn test` → **45/45 green**.
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.

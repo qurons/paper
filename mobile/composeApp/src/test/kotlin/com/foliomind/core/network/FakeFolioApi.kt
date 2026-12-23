@@ -18,6 +18,9 @@ class FakeFolioApi(
 
     var lastAsk: AskRequest? = null
     var summarizeCalledFor: String? = null
+    var putUrl: String? = null
+    var putSize: Int = 0
+    var completeCalledFor: String? = null
 
     override suspend fun listDocuments(limit: Int): List<DocumentDto> {
         listError?.let { throw it }
@@ -28,7 +31,17 @@ class FakeFolioApi(
         documents.first { it.id == id }
 
     override suspend fun createUploadIntent(request: UploadIntentRequest): UploadIntentResponse =
-        UploadIntentResponse(documentId = "new-doc", uploadUrl = "https://storage.invalid/put")
+        UploadIntentResponse(documentId = "new-doc", uploadUrl = "https://storage.invalid/put/new-doc")
+
+    override suspend fun putBytes(url: String, bytes: ByteArray, contentType: String) {
+        putUrl = url
+        putSize = bytes.size
+    }
+
+    override suspend fun markUploadComplete(documentId: String): DocumentDto {
+        completeCalledFor = documentId
+        return DocumentDto(id = documentId, title = "imported", status = "QUEUED")
+    }
 
     override suspend fun ask(request: AskRequest): AskResponse {
         lastAsk = request

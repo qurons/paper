@@ -8,6 +8,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -22,6 +23,8 @@ interface FolioApi {
     suspend fun listDocuments(limit: Int = 50): List<DocumentDto>
     suspend fun getDocument(id: String): DocumentDto
     suspend fun createUploadIntent(request: UploadIntentRequest): UploadIntentResponse
+    suspend fun putBytes(url: String, bytes: ByteArray, contentType: String)
+    suspend fun markUploadComplete(documentId: String): DocumentDto
     suspend fun ask(request: AskRequest): AskResponse
     suspend fun summarize(documentId: String): SummaryResponse
     fun close()
@@ -64,6 +67,20 @@ class KtorFolioApi(
             contentType(ContentType.Application.Json)
             header("Authorization", authHeader())
             setBody(request)
+        }.body()
+
+    override suspend fun putBytes(url: String, bytes: ByteArray, contentType: String) {
+        // Presigned URL is self-authorizing; no bearer header. Content-Type must match the intent.
+        client.put(url) {
+            contentType(ContentType.parse(contentType))
+            setBody(bytes)
+        }
+    }
+
+    override suspend fun markUploadComplete(documentId: String): DocumentDto =
+        client.post(auth("/documents/$documentId/upload-complete")) {
+            contentType(ContentType.Application.Json)
+            header("Authorization", authHeader())
         }.body()
 
     override suspend fun ask(request: AskRequest): AskResponse =
