@@ -15,14 +15,28 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 /**
- * Ktor HTTP client + repository for the FolioMind backend (/api/v1). Bearer token is supplied by
- * [tokenProvider] (real OIDC is a tracked follow-up; a dev token keeps the flow compiling and
- * runnable against a local backend). Base URL defaults to the Android emulator host.
+ * Repository contract for the FolioMind backend (/api/v1). Kept as an interface so ViewModels are
+ * unit-testable with a fake; [KtorFolioApi] is the real implementation.
  */
-class FolioApi(
+interface FolioApi {
+    suspend fun listDocuments(limit: Int = 50): List<DocumentDto>
+    suspend fun getDocument(id: String): DocumentDto
+    suspend fun createUploadIntent(request: UploadIntentRequest): UploadIntentResponse
+    suspend fun ask(request: AskRequest): AskResponse
+    suspend fun summarize(documentId: String): SummaryResponse
+    fun close()
+}
+
+/**
+ * Ktor implementation. Bearer token is supplied by [tokenProvider] (real OIDC is a tracked
+ * follow-up; a dev token keeps the flow compiling and runnable against a local backend). Base URL
+ * defaults to the Android emulator host.
+ */
+class KtorFolioApi(
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val tokenProvider: () -> String = { "dev-token" }
-) {
+) : FolioApi {
+
     private val client = HttpClient(OkHttp) {
         install(ContentNegotiation) {
             json(Json {
@@ -36,36 +50,36 @@ class FolioApi(
     private fun auth(path: String) = "$baseUrl/api/v1$path"
     private fun authHeader() = "Bearer ${tokenProvider()}"
 
-    suspend fun listDocuments(limit: Int = 50): List<DocumentDto> =
+    override suspend fun listDocuments(limit: Int): List<DocumentDto> =
         client.get(auth("/documents")) {
             parameter("limit", limit)
             header("Authorization", authHeader())
         }.body()
 
-    suspend fun getDocument(id: String): DocumentDto =
+    override suspend fun getDocument(id: String): DocumentDto =
         client.get(auth("/documents/$id")) { header("Authorization", authHeader()) }.body()
 
-    suspend fun createUploadIntent(request: UploadIntentRequest): UploadIntentResponse =
+    override suspend fun createUploadIntent(request: UploadIntentRequest): UploadIntentResponse =
         client.post(auth("/documents/upload-intents")) {
             contentType(ContentType.Application.Json)
             header("Authorization", authHeader())
             setBody(request)
         }.body()
 
-    suspend fun ask(request: AskRequest): AskResponse =
+    override suspend fun ask(request: AskRequest): AskResponse =
         client.post(auth("/assistant/answers")) {
             contentType(ContentType.Application.Json)
             header("Authorization", authHeader())
             setBody(request)
         }.body()
 
-    suspend fun summarize(documentId: String): SummaryResponse =
+    override suspend fun summarize(documentId: String): SummaryResponse =
         client.post(auth("/documents/$documentId/summaries")) {
             contentType(ContentType.Application.Json)
             header("Authorization", authHeader())
         }.body()
 
-    fun close() = client.close()
+    override fun close() = client.close()
 
     companion object {
         // 10.0.2.2 maps to the host's localhost from the Android emulator.

@@ -18,8 +18,10 @@ data class ChatTurn(
 )
 
 /** Library-wide assistant: asks questions across the selected documents with page citations. */
-class AssistantViewModel(private val api: FolioApi) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+class AssistantViewModel(
+    private val api: FolioApi,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+) {
 
     private val _turns = MutableStateFlow<List<ChatTurn>>(emptyList())
     val turns: StateFlow<List<ChatTurn>> = _turns.asStateFlow()

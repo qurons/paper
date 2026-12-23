@@ -11,8 +11,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Drives the document-detail AI actions (summarize + ask) against the backend. */
-class DocumentDetailViewModel(private val api: FolioApi, private val documentId: String) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+class DocumentDetailViewModel(
+    private val api: FolioApi,
+    private val documentId: String,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+) {
 
     private val _summary = MutableStateFlow<String?>(null)
     val summary: StateFlow<String?> = _summary.asStateFlow()

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.foliomind.core.UiState
 import com.foliomind.core.network.FolioApi
+import com.foliomind.core.network.KtorFolioApi
 import com.foliomind.design.FolioTheme
 import com.foliomind.feature.assistant.AssistantScreen
 import com.foliomind.feature.assistant.AssistantViewModel
@@ -48,7 +49,7 @@ fun App() {
         var entered by remember { mutableStateOf(false) }
 
         if (entered) {
-            val api = remember { FolioApi() }
+            val api = remember { KtorFolioApi() }
             Shell(api)
             return@FolioTheme
         }

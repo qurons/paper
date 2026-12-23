@@ -11,8 +11,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Loads and refreshes the document library from the backend. */
-class LibraryViewModel(private val api: FolioApi) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+class LibraryViewModel(
+    private val api: FolioApi,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+) {
 
     private val _state = MutableStateFlow<UiState<List<DocumentUiModel>>>(UiState.Loading)
     val state: StateFlow<UiState<List<DocumentUiModel>>> = _state.asStateFlow()
