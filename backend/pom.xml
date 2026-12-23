@@ -129,4 +129,30 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+          Not active by default so ordinary `mvn test`/`package` are unaffected.
+          Run in CI: mvn -Psecurity org.owasp:dependency-check-maven:check (NVD_API_KEY recommended).
+        -->
+        <profile>
+            <id>security</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.owasp</groupId>
+                        <artifactId>dependency-check-maven</artifactId>
+                        <version>10.0.4</version>
+                        <configuration>
+                            <failBuildOnCVSS>7</failBuildOnCVSS>
+                            <formats>
+                                <format>HTML</format>
+                                <format>JSON</format>
+                            </formats>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

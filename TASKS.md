@@ -14,7 +14,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 
 ## Epic A — Foundation
 - [V] P0 Monorepo/repository structure (`backend/`, `mobile/`, `infra/`, `docs/`, git initialised)
-- [x] P0 CI, formatting, tests, dependency scanning → backend CI + OpenAPI contract step; mobile CI + dep-scan pending
+- [x] P0 CI, formatting, tests, dependency scanning → backend + mobile CI, OpenAPI contract step, Dependabot + OWASP dependency-check (security profile/workflow); formatting (spotless) pending
 - [V] P0 OpenAPI contract (springdoc /v3/api-docs + bearer scheme; OpenApiContractTest fails on route removal)
 - [V] Mobile: Android debug build runs (`gradlew :composeApp:assembleDebug` → APK); library + document-detail screens (docs 26 §4.6-4.7)
 - [V] Mobile: Ktor HTTP client + `FolioApi` repository; Library/Detail/Assistant screens wired to `/api/v1` (list, summarize, ask w/ citations)
@@ -328,10 +328,27 @@ green** (verified via test-results XML). Backend `mvn test` → **45/45 green**.
 **Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL**;
 `gradlew :composeApp:testDebugUnitTest` → **22/22 green**; backend `mvn test` → **45/45 green**.
 
+### 2026-12-23 — Session 19: Mobile CI + dependency scanning
+- `mobile-ci.yml`: ubuntu-latest (Android SDK) → `assembleDebug` + `testDebugUnitTest`, uploads APK +
+  test reports.
+- `dependabot.yml`: maven (backend), gradle (mobile), github-actions — weekly.
+- `security.yml` + backend `security` Maven profile: OWASP dependency-check (weekly/manual, non-blocking
+  without NVD_API_KEY). Default `mvn test` unaffected.
+
+**Verification (this session):** `gradlew :composeApp:test` **BUILD SUCCESSFUL**; backend `mvn test` →
+**45/45 green** (profile not active by default).
+
 ## Next up (recommended order)
-1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
-2. Implement the worker loop that drains `processing_job` (OCR → chunks → READY) + outbox publisher.
-3. Add the summary endpoint and embeddings/vector retrieval behind the benchmark gate.
-4. Build the translation job pipeline (extraction → segments → reconstruct → preview).
-5. Mobile: add feature modules (library, scanner, document detail) and run the Android Gradle build.
-6. Add Postgres FTS search query, signed-URL expiry tests, and dependency scanning in CI.
+Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,
+translation pipeline, billing/entitlement, usage metering, account export/delete, preferences,
+search ranking, tags/reprocess/archive, logout/revocation, OpenAPI+CI, mobile feature modules +
+network + tests + CI + dependency scanning.
+
+Remaining (mostly need external dependencies):
+1. **GitHub push** — needs the repo URL (then add remote `origin` and push `main`).
+2. **Real OIDC provider** — needs an IdP (Keycloak/Auth0/etc.); wire `/me` claims + real tokens;
+   mobile `tokenProvider` → real OAuth2 (AppAuth).
+3. **Postgres FTS + embeddings/vector** — needs the Docker daemon running for Postgres/pgvector
+   (`docker compose up -d`); swap lexical search for `tsvector`, add vector index behind benchmark.
+4. **Real OCR/LLM/translation adapters** — provider API keys + benchmark corpus.
+5. **Polish**: spotless formatting in CI, dark theme, onboarding illustrations, accessibility pass.
