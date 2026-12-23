@@ -90,6 +90,14 @@ foliomind:
     enabled: true
     general-per-minute: 1000
     ai-per-minute: 200
+  worker:
+    enabled: ${WORKER_ENABLED:false}
+    poll-interval-ms: 5000
+    max-attempts: 4
+    retry-backoff-ms: 1000
+  outbox:
+    enabled: ${OUTBOX_ENABLED:false}
+    poll-interval-ms: 5000
 
 logging:
   pattern:

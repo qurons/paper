@@ -9,38 +9,44 @@ import java.time.Instant;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Durable job worker (docs 08 §4). Polls claimable jobs, leases them, dispatches by type, and
  * applies bounded exponential backoff with dead-lettering. Disabled by default; enable with {@code
- * foliomind.worker.enabled=true}. In production each job type is idempotent and the claim uses
- * {@code SELECT ... FOR UPDATE SKIP LOCKED}.
+ * foliomind.worker.enabled=true}. Each state transition is its own transaction (no long-running
+ * transaction across the external call), so a failing handler rolls back only its own writes. In
+ * production the claim should use {@code SELECT ... FOR UPDATE SKIP LOCKED}.
  */
 @Component
 @ConditionalOnProperty(name = "foliomind.worker.enabled", havingValue = "true")
 public class JobWorker {
 
   private static final Logger log = LoggerFactory.getLogger(JobWorker.class);
-  private static final int MAX_ATTEMPTS = 4;
   private static final int BATCH = 10;
   private static final long LEASE_SECONDS = 120;
 
   private final ProcessingJobRepository jobRepository;
   private final DocumentProcessingService processingService;
   private final ObjectStoragePort storage;
+  private final int maxAttempts;
+  private final long retryBackoffMs;
 
   public JobWorker(
       ProcessingJobRepository jobRepository,
       DocumentProcessingService processingService,
-      ObjectStoragePort storage) {
+      ObjectStoragePort storage,
+      @Value("${foliomind.worker.max-attempts:4}") int maxAttempts,
+      @Value("${foliomind.worker.retry-backoff-ms:1000}") long retryBackoffMs) {
     this.jobRepository = jobRepository;
     this.processingService = processingService;
     this.storage = storage;
+    this.maxAttempts = maxAttempts;
+    this.retryBackoffMs = retryBackoffMs;
   }
 
   @Scheduled(fixedDelayString = "${foliomind.worker.poll-interval-ms:5000}")
@@ -56,8 +62,8 @@ public class JobWorker {
     }
   }
 
-  @Transactional
-  protected void run(ProcessingJobEntity job) {
+  /** Claims and runs one job. Public for deterministic testing. */
+  public void run(ProcessingJobEntity job) {
     job.setStatus(JobStatus.RUNNING);
     job.setLockedUntil(Instant.now().plusSeconds(LEASE_SECONDS));
     job.setAttempts(job.getAttempts() + 1);
@@ -78,14 +84,15 @@ public class JobWorker {
     jobRepository.save(job);
   }
 
-  private void handleFailure(ProcessingJobEntity job, Exception e) {
+  void handleFailure(ProcessingJobEntity job, Exception e) {
     String code = e.getClass().getSimpleName();
-    if (job.getAttempts() >= MAX_ATTEMPTS) {
+    if (job.getAttempts() >= maxAttempts) {
       job.setStatus(JobStatus.DEAD_LETTERED);
       job.setLastErrorCode(code);
       log.warn("job dead-lettered jobId={} attempts={}", job.getId(), job.getAttempts());
     } else {
-      long backoff = (long) (Math.pow(2, job.getAttempts()) * 1000L); // bounded exponential
+      long backoff =
+          (long) (Math.pow(2, job.getAttempts()) * retryBackoffMs); // bounded exponential
       job.setStatus(JobStatus.PENDING);
       job.setAvailableAt(Instant.now().plusMillis(backoff));
       job.setLastErrorCode(code);

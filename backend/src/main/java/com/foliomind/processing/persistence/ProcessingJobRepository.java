@@ -1,6 +1,7 @@
 package com.foliomind.processing.persistence;
 
 import com.foliomind.processing.domain.JobStatus;
+import com.foliomind.processing.domain.JobType;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -10,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProcessingJobRepository extends JpaRepository<ProcessingJobEntity, UUID> {
+
+  List<ProcessingJobEntity> findByDocumentIdAndJobType(UUID documentId, JobType jobType);
 
   /**
    * Candidate jobs ready to run. Actual lease acquisition should use {@code SELECT ... FOR UPDATE

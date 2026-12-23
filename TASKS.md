@@ -30,6 +30,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
 - [~] P1 Tracing and metrics baseline (Actuator health/metrics live; tracing pending)
+- [V] Worker + outbox: `JobWorker` (configurable max-attempts/backoff, dead-letter) and `OutboxPublisher` verified end-to-end (happy path, retry→DEAD_LETTERED, outbox publish)
 
 ## Epic B — Identity
 - [V] P0 Integrate OIDC (Keycloak realm `foliomind`; dev `issuer-uri`; `KeycloakOidcIntegrationTest` validates a real token with the resource-server decoder)
@@ -399,6 +400,16 @@ is private in 0.11.1 → used `performAuthorizationRequest` + PendingIntent.)
 
 **Verification (this session):** backend `mvn test` → **47 run / 2 skipped** and `mvn spotless:check` →
 **BUILD SUCCESS**; mobile `gradlew :composeApp:assembleDebug` + `:composeApp:testDebugUnitTest` → **green**.
+
+### 2026-12-23 — Session 24: Worker retry/dead-letter + outbox publisher
+- Refactored `JobWorker` for testability: configurable `max-attempts` + `retry-backoff-ms`, public
+  `run()`, per-save transactions (no long tx across the external OCR call).
+- Added `OutboxPublisher` (@Scheduled, gated by `foliomind.outbox.enabled`) calling
+  `OutboxService.publishPending()`.
+- `WorkerAndOutboxTest`: (1) poll processes a queued OCR job → doc READY, job SUCCEEDED; (2) a failing
+  job retries then DEAD_LETTERED at max-attempts with error code; (3) outbox events get marked published.
+
+**Verification (this session):** `mvn test` → **52 run / 0 failures / 2 skipped**; `spotless:apply` clean.
 
 ## Next up (recommended order)
 Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,
