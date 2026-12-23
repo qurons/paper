@@ -2,6 +2,7 @@ package com.foliomind.feature.documentdetail
 
 import com.foliomind.core.network.AskRequest
 import com.foliomind.core.network.FolioApi
+import com.foliomind.core.network.TagDto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,6 +29,32 @@ class DocumentDetailViewModel(
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
+
+    private val _tags = MutableStateFlow<List<TagDto>>(emptyList())
+    val tags: StateFlow<List<TagDto>> = _tags.asStateFlow()
+
+    init { loadTags() }
+
+    fun loadTags() {
+        scope.launch {
+            runCatching { api.listTags(documentId) }.onSuccess { _tags.value = it }
+        }
+    }
+
+    fun addTag(name: String) {
+        if (name.isBlank()) return
+        scope.launch {
+            runCatching { api.addTag(documentId, name.trim()) }.onSuccess { _tags.value = it }
+                .onFailure { _error.value = it.message ?: "Failed to add tag" }
+        }
+    }
+
+    fun removeTag(tagId: String) {
+        scope.launch {
+            runCatching { api.removeTag(documentId, tagId) }.onSuccess { loadTags() }
+                .onFailure { _error.value = it.message ?: "Failed to remove tag" }
+        }
+    }
 
     fun summarize() {
         scope.launch {

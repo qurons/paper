@@ -8,6 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -35,5 +36,22 @@ class DocumentDetailViewModelTest {
 
         assertEquals(1, vm.answers.value.size)
         assertEquals(2, vm.answers.value[0].page)
+    }
+
+    @Test
+    fun tagsLoadAddRemove() = runTest {
+        val api = FakeFolioApi()
+        val vm = DocumentDetailViewModel(api, "d1", this)
+        advanceUntilIdle()
+        assertEquals(1, vm.tags.value.size)
+
+        vm.addTag("urgent")
+        advanceUntilIdle()
+        assertTrue(vm.tags.value.any { it.name == "urgent" })
+
+        val id = vm.tags.value.first().id
+        vm.removeTag(id)
+        advanceUntilIdle()
+        assertTrue(vm.tags.value.none { it.id == id })
     }
 }

@@ -43,11 +43,14 @@ fun DocumentDetailScreen(
     document: DocumentUiModel,
     summary: String?,
     answers: List<AiAnswer>,
+    tags: List<com.foliomind.core.network.TagDto> = emptyList(),
     onBack: () -> Unit,
     onSummarize: () -> Unit,
     onAsk: () -> Unit,
     onTranslate: () -> Unit,
     onExport: () -> Unit,
+    onAddTag: (String) -> Unit = {},
+    onRemoveTag: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var tab by remember { mutableStateOf(DetailTab.OVERVIEW) }
@@ -69,6 +72,8 @@ fun DocumentDetailScreen(
         }
 
         ActionRow(onSummarize, onAsk, onTranslate, onExport)
+
+        TagsSection(tags, onAddTag, onRemoveTag)
 
         TabRow(
             selectedTabIndex = tab.ordinal,
@@ -177,4 +182,35 @@ private fun DetailTab.label() = when (this) {
     DetailTab.PAGES -> "Pages"
     DetailTab.AI_INSIGHTS -> "AI"
     DetailTab.ACTIVITY -> "Activity"
+}
+
+@Composable
+private fun TagsSection(
+    tags: List<com.foliomind.core.network.TagDto>,
+    onAddTag: (String) -> Unit,
+    onRemoveTag: (String) -> Unit
+) {
+    var input by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Text("Tags", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.OutlinedTextField(
+                value = input, onValueChange = { input = it }, singleLine = true,
+                placeholder = { Text("Add tag") }, modifier = Modifier.weight(1f)
+            )
+            androidx.compose.material3.Button(onClick = { onAddTag(input); input = "" }) { Text("Add") }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            tags.forEach { t ->
+                androidx.compose.material3.AssistChip(
+                    label = { Text(t.name) },
+                    onClick = { onRemoveTag(t.id) }
+                )
+            }
+            if (tags.isEmpty()) Text("No tags", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }

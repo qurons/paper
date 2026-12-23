@@ -24,6 +24,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] Mobile: translation flow — create job → page/segment preview → segment correction → finalize via `TranslationViewModel`/`TranslationScreen` (unit-tested)
 - [V] Mobile: subscription/paywall (`/billing/*` + restore) and logout UI via `SubscriptionViewModel`/`PaywallScreen` (unit-tested)
 - [V] Mobile: Search screen (`/search`, ranked hits) and Reminders/Activity screen (list/create/complete/delete) via ViewModels (unit-tested)
+- [V] Mobile: account export/delete (`/account/export`, DELETE `/account`) + document tags UI (add/remove chips) — unit-tested
 - [ ] Mobile: KMP shared modules + iOS targets (deferred — needs macOS host / pinned CM version matrix)
 - [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
@@ -317,6 +318,15 @@ green** (verified via test-results XML). Backend `mvn test` → **45/45 green**.
 
 **Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL** (APK ~11.4 MB);
 `gradlew :composeApp:testDebugUnitTest` → **20/20 green**; backend `mvn test` → **45/45 green**.
+
+### 2026-12-23 — Session 18: Mobile account export/delete + tags
+- `FolioApi` += `exportAccount/deleteAccount` and tags CRUD (`listTags/addTag/removeTag`).
+- `DocumentDetailViewModel`/`DocumentDetailScreen` show editable tag chips (add/remove).
+- `SettingsViewModel`/`SettingsScreen` add "Export my data" and "Delete account" with result message.
+- Tests: tags round-trip (load/add/remove) and export+delete flows.
+
+**Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL**;
+`gradlew :composeApp:testDebugUnitTest` → **22/22 green**; backend `mvn test` → **45/45 green**.
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.

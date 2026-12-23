@@ -45,6 +45,11 @@ interface FolioApi {
     suspend fun createReminder(request: CreateReminderRequest): ReminderDto
     suspend fun updateReminder(id: String, status: String): ReminderDto
     suspend fun deleteReminder(id: String)
+    suspend fun exportAccount(): kotlinx.serialization.json.JsonObject
+    suspend fun deleteAccount(): AccountDeleteDto
+    suspend fun listTags(documentId: String): List<TagDto>
+    suspend fun addTag(documentId: String, name: String): List<TagDto>
+    suspend fun removeTag(documentId: String, tagId: String)
     fun close()
 }
 
@@ -203,6 +208,28 @@ class KtorFolioApi(
 
     override suspend fun deleteReminder(id: String) {
         client.delete(auth("/reminders/$id")) { header("Authorization", authHeader()) }
+    }
+
+    override suspend fun exportAccount(): kotlinx.serialization.json.JsonObject =
+        client.post(auth("/account/export")) { header("Authorization", authHeader()) }.body()
+
+    override suspend fun deleteAccount(): AccountDeleteDto =
+        client.delete(auth("/account")) { header("Authorization", authHeader()) }.body()
+
+    override suspend fun listTags(documentId: String): List<TagDto> =
+        client.get(auth("/documents/$documentId/tags")) { header("Authorization", authHeader()) }.body()
+
+    override suspend fun addTag(documentId: String, name: String): List<TagDto> =
+        client.post(auth("/documents/$documentId/tags")) {
+            contentType(ContentType.Application.Json)
+            header("Authorization", authHeader())
+            setBody(kotlinx.serialization.json.buildJsonObject {
+                put("name", kotlinx.serialization.json.JsonPrimitive(name))
+            })
+        }.body()
+
+    override suspend fun removeTag(documentId: String, tagId: String) {
+        client.delete(auth("/documents/$documentId/tags/$tagId")) { header("Authorization", authHeader()) }
     }
 
     override fun close() = client.close()

@@ -170,3 +170,13 @@ data class CreateReminderRequest(
 
 @Serializable
 data class UpdateReminderRequest(val status: String)
+
+@Serializable
+data class TagDto(val id: String, val name: String)
+
+@Serializable
+data class AccountDeleteDto(
+    val status: String = "DELETION_PENDING",
+    val documentsQueued: Long = 0,
+    val message: String? = null
+)

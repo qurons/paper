@@ -55,4 +55,21 @@ class SettingsViewModelTest {
         assertFalse(vm.state.value.consent.aiProcessing) // reverted
         assertTrue(vm.state.value.error != null)
     }
+
+    @Test
+    fun exportAndDeleteAccount() = runTest {
+        val api = FakeFolioApi()
+        val vm = SettingsViewModel(api, this)
+        advanceUntilIdle()
+
+        vm.exportAccount()
+        advanceUntilIdle()
+        assertTrue(api.exportCalled)
+        assertEquals("Export ready.", vm.accountMessage.value)
+
+        vm.deleteAccount()
+        advanceUntilIdle()
+        assertTrue(api.deleteCalled)
+        assertTrue(vm.deletionRequested.value)
+    }
 }

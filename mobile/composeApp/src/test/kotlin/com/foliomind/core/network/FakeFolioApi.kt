@@ -2,6 +2,7 @@ package com.foliomind.core.network
 
 import com.foliomind.core.network.AskRequest
 import com.foliomind.core.network.AskResponse
+import com.foliomind.core.network.AccountDeleteDto
 import com.foliomind.core.network.ConsentStatus
 import com.foliomind.core.network.CreateReminderRequest
 import com.foliomind.core.network.DocumentDto
@@ -13,6 +14,7 @@ import com.foliomind.core.network.SummaryResponse
 import com.foliomind.core.network.TranslationJobDto
 import com.foliomind.core.network.TranslationPageDto
 import com.foliomind.core.network.SegmentDto
+import com.foliomind.core.network.TagDto
 import com.foliomind.core.network.UploadIntentRequest
 import com.foliomind.core.network.UploadIntentResponse
 import com.foliomind.core.network.UsageDto
@@ -150,6 +152,34 @@ open class FakeFolioApi(
 
     override suspend fun deleteReminder(id: String) {
         reminders.removeAll { it.id == id }
+    }
+
+    val tags = mutableListOf(TagDto(id = "t1", name = "finance"))
+    var exportCalled = false
+    var deleteCalled = false
+
+    override suspend fun exportAccount(): kotlinx.serialization.json.JsonObject {
+        exportCalled = true
+        return kotlinx.serialization.json.buildJsonObject {
+            put("userId", kotlinx.serialization.json.JsonPrimitive("u1"))
+            put("documents", kotlinx.serialization.json.buildJsonArray { })
+        }
+    }
+
+    override suspend fun deleteAccount(): AccountDeleteDto {
+        deleteCalled = true
+        return AccountDeleteDto(status = "DELETION_PENDING", documentsQueued = 1)
+    }
+
+    override suspend fun listTags(documentId: String): List<TagDto> = tags.toList()
+
+    override suspend fun addTag(documentId: String, name: String): List<TagDto> {
+        tags.add(TagDto(id = "t" + (tags.size + 1), name = name))
+        return tags.toList()
+    }
+
+    override suspend fun removeTag(documentId: String, tagId: String) {
+        tags.removeAll { it.id == tagId }
     }
 
     override fun close() {}

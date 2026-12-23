@@ -26,6 +26,12 @@ class SettingsViewModel(
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
+    private val _accountMessage = MutableStateFlow<String?>(null)
+    val accountMessage: StateFlow<String?> = _accountMessage.asStateFlow()
+
+    private val _deletionRequested = MutableStateFlow(false)
+    val deletionRequested: StateFlow<Boolean> = _deletionRequested.asStateFlow()
+
     init { load() }
 
     fun load() {
@@ -50,6 +56,23 @@ class SettingsViewModel(
             _state.value = _state.value.copy(consent = change(previous), error = null)
             runCatching { api.setConsent(type, granted) }
                 .onFailure { _state.value = _state.value.copy(consent = previous, error = it.message ?: "Failed to update") }
+        }
+    }
+
+    fun exportAccount() {
+        scope.launch {
+            _accountMessage.value = "Preparing export…"
+            runCatching { api.exportAccount() }
+                .onSuccess { _accountMessage.value = "Export ready." }
+                .onFailure { _accountMessage.value = "Export failed: ${it.message}" }
+        }
+    }
+
+    fun deleteAccount() {
+        scope.launch {
+            runCatching { api.deleteAccount() }
+                .onSuccess { _deletionRequested.value = true; _accountMessage.value = it.message ?: "Account scheduled for deletion" }
+                .onFailure { _accountMessage.value = "Delete failed: ${it.message}" }
         }
     }
 }

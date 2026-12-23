@@ -30,10 +30,13 @@ fun SettingsScreen(
     consent: ConsentStatus,
     usage: UsageDto?,
     error: String?,
+    accountMessage: String? = null,
     onAiConsent: (Boolean) -> Unit,
     onTranslationConsent: (Boolean) -> Unit,
     onManageSubscription: () -> Unit,
     onLogout: () -> Unit,
+    onExport: () -> Unit = {},
+    onDeleteAccount: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -78,7 +81,15 @@ fun SettingsScreen(
         SectionCard("Account") {
             Button(onClick = onManageSubscription, modifier = Modifier.fillMaxWidth()) { Text("Manage subscription") }
             Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onExport, modifier = Modifier.fillMaxWidth()) { Text("Export my data") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onDeleteAccount, modifier = Modifier.fillMaxWidth()) { Text("Delete account") }
+            Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Log out") }
+            accountMessage?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
 
         Text(

@@ -206,9 +206,11 @@ private fun DocumentDetailRoute(api: FolioApi, doc: DocumentUiModel, onBack: () 
     val vm = remember(doc.id) { DocumentDetailViewModel(api, doc.id) }
     val summary by vm.summary.collectAsState()
     val answers by vm.answers.collectAsState()
+    val tags by vm.tags.collectAsState()
     DocumentDetailScreen(
-        document = doc, summary = summary, answers = answers, onBack = onBack,
-        onSummarize = vm::summarize, onAsk = {}, onTranslate = onTranslate, onExport = {}, modifier = modifier
+        document = doc, summary = summary, answers = answers, tags = tags, onBack = onBack,
+        onSummarize = vm::summarize, onAsk = {}, onTranslate = onTranslate, onExport = {},
+        onAddTag = vm::addTag, onRemoveTag = vm::removeTag, modifier = modifier
     )
 }
 
@@ -236,9 +238,12 @@ private fun AssistantRoute(assistantVm: AssistantViewModel, libraryVm: LibraryVi
 @Composable
 private fun SettingsRoute(vm: SettingsViewModel, onManageSubscription: () -> Unit, onLogout: () -> Unit, modifier: Modifier = Modifier) {
     val state by vm.state.collectAsState()
+    val accountMessage by vm.accountMessage.collectAsState()
     SettingsScreen(consent = state.consent, usage = state.usage, error = state.error,
+        accountMessage = accountMessage,
         onAiConsent = vm::setAiConsent, onTranslationConsent = vm::setTranslationConsent,
-        onManageSubscription = onManageSubscription, onLogout = onLogout, modifier = modifier)
+        onManageSubscription = onManageSubscription, onLogout = onLogout,
+        onExport = vm::exportAccount, onDeleteAccount = vm::deleteAccount, modifier = modifier)
 }
 
 @Composable
