@@ -24,6 +24,15 @@ public interface DocumentRepository extends JpaRepository<DocumentEntity, UUID> 
 
     @Query("""
             select d from DocumentEntity d
+             where d.ownerUserId = :owner
+               and d.status <> com.foliomind.documents.domain.DocumentStatus.DELETED
+               and lower(d.title) like lower(concat('%', :q, '%'))
+             order by d.updatedAt desc
+            """)
+    List<DocumentEntity> searchByTitle(@Param("owner") UUID owner, @Param("q") String q, Pageable pageable);
+
+    @Query("""
+            select d from DocumentEntity d
             where d.ownerUserId = :owner
               and d.status <> com.foliomind.documents.domain.DocumentStatus.DELETED
             order by d.createdAt desc

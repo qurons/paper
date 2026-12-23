@@ -22,6 +22,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 ## Epic B — Identity
 - [~] P0 Integrate OIDC (resource-server wired + jwk placeholder; live IdP pending)
 - [V] P0 Implement `/me`
+- [V] P0 PATCH `/me/preferences` (locale/timezone, IANA + BCP-47 validated)
 - [V] P0 Enforce owner-scoped authorization (repository + service + isolation test)
 - [ ] P0 Logout/session revocation
 - [V] P1 Account export/delete (POST /account/export, DELETE /account + deletion jobs)
@@ -38,7 +39,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] P0 Document list/detail/rename/delete
 - [ ] P0 PDF viewer (mobile)
 - [V] P0 OCR adapter and page text (pipeline persists pages+chunks; real engine behind benchmark)
-- [~] P0 Full-text search (portable lexical search live; Postgres GIN FTS in migration, query swap pending)
+- [~] P0 Full-text search (title+content ranked, owner-scoped; Postgres GIN FTS pending)
 - [ ] P1 Tags and categories
 
 ## Epic E — AI
@@ -180,6 +181,15 @@ quota-exceeded + usage-snapshot tests).
 
 **Verification (this session):** `mvn test` → **BUILD SUCCESS, 32/32 green** (due→sent once, future
 and unconfirmed skipped, idempotent re-run).
+
+### 2026-12-23 — Session 6: Preferences + improved search
+- `ProfileService` + `PATCH /me/preferences` (locale BCP-47 + timezone IANA validated, upsert,
+  reflected in `GET /me`).
+- `SearchService`: ranks **title** matches above **content** matches, dedupes per document, returns
+  document-level hits with snippet + page; owner-scoped. `GET /search?q=&limit=`.
+
+**Verification (this session):** `mvn test` → **BUILD SUCCESS, 37/37 green** (adds preferences +
+search ranking + owner-isolation tests).
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
