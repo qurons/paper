@@ -49,6 +49,9 @@ public class ReminderEntity {
     @Column(name = "user_confirmed", nullable = false)
     private boolean userConfirmed;
 
+    @Column(name = "notified_at")
+    private Instant notifiedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

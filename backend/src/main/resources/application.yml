@@ -75,6 +75,9 @@ foliomind:
     premium:
       ai-per-day: 1000
       translation-units-per-month: 5000
+  notifications:
+    enabled: ${NOTIFICATIONS_ENABLED:false}
+    poll-interval-ms: 60000
 
 logging:
   pattern:

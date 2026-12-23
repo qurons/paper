@@ -97,6 +97,12 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [x] P0 Privacy boundary: no document/AI data in ad targeting (design enforced in config/docs)
 - [~] P1 Pricing and quota model validated against provider costs (per-tier quota enforced; cost model pending)
 
+## Epic J — Notification delivery
+- [V] P1 NotificationPort + mock adapter (FCM/APNs behind the port)
+- [V] P1 Reminder scheduler by due_at (idempotent, user-confirmed only)
+- [V] P1 `notification` records + `GET /me/notifications` (Activity timeline)
+- [ ] P2 Real FCM delivery + device token management
+
 ---
 
 ## Session log
@@ -162,6 +168,18 @@ consent-required, summary, reminders, translation lifecycle, billing, export/del
 
 **Verification (this session):** `mvn test` → **BUILD SUCCESS, 31/31 green** (adds cross-doc Q&A and
 quota-exceeded + usage-snapshot tests).
+
+### 2026-12-23 — Session 5: Reminder notification delivery
+- `NotificationPort` + `MockNotificationProvider` (FCM/APNs swappable behind the port).
+- `notification` table (Flyway V3) + `ReminderEntity.notified_at`; `findDueForNotification`.
+- `ReminderNotificationService.processDue`: sends only confirmed, still-scheduled, due reminders,
+  records a notification, marks `notifiedAt` (idempotent — never re-sends). Payloads contain only
+  the user-authored title, never document content.
+- `ReminderNotificationScheduler` (@Scheduled, gated by `foliomind.notifications.enabled`).
+- `GET /me/notifications` (owner-scoped Activity list).
+
+**Verification (this session):** `mvn test` → **BUILD SUCCESS, 32/32 green** (due→sent once, future
+and unconfirmed skipped, idempotent re-run).
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
