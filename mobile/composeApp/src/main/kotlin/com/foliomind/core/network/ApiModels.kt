@@ -132,3 +132,41 @@ data class EntitlementDto(
 
 @Serializable
 data class VerifyPurchaseRequest(val productId: String, val purchaseToken: String)
+
+@Serializable
+data class SearchHitDto(
+    val documentId: String,
+    val title: String = "",
+    val matchType: String = "content",
+    val pageNumber: Int? = null,
+    val snippet: String? = ""
+)
+
+@Serializable
+data class SearchResponseDto(
+    val query: String = "",
+    val results: List<SearchHitDto> = emptyList()
+)
+
+@Serializable
+data class ReminderDto(
+    val id: String,
+    val title: String,
+    val dueAt: String,
+    val timezone: String? = null,
+    val status: String = "SCHEDULED",
+    val userConfirmed: Boolean = false,
+    val documentId: String? = null
+)
+
+@Serializable
+data class CreateReminderRequest(
+    val title: String,
+    val dueAt: String,
+    val timezone: String? = null,
+    val documentId: String? = null,
+    val userConfirmed: Boolean = true
+)
+
+@Serializable
+data class UpdateReminderRequest(val status: String)

@@ -23,6 +23,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] Mobile: Profile/Settings — AI + translation consent toggles (`/me/consent`) and usage transparency (`/me/usage`) via `SettingsViewModel`/`SettingsScreen` (unit-tested)
 - [V] Mobile: translation flow — create job → page/segment preview → segment correction → finalize via `TranslationViewModel`/`TranslationScreen` (unit-tested)
 - [V] Mobile: subscription/paywall (`/billing/*` + restore) and logout UI via `SubscriptionViewModel`/`PaywallScreen` (unit-tested)
+- [V] Mobile: Search screen (`/search`, ranked hits) and Reminders/Activity screen (list/create/complete/delete) via ViewModels (unit-tested)
 - [ ] Mobile: KMP shared modules + iOS targets (deferred — needs macOS host / pinned CM version matrix)
 - [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
@@ -305,6 +306,17 @@ green** (verified via test-results XML). Backend `mvn test` → **45/45 green**.
 
 **Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL**;
 `gradlew :composeApp:testDebugUnitTest` → **16/16 green**; backend `mvn test` → **45/45 green**.
+
+### 2026-12-23 — Session 17: Mobile search + reminders UI
+- `FolioApi` += `search` and reminders CRUD (`listReminders/createReminder/updateReminder/deleteReminder`)
+  with `SearchHitDto`/`SearchResponseDto`/`ReminderDto`/request DTOs.
+- `SearchViewModel`/`SearchScreen` (server-side ranked search) and `RemindersViewModel`/`RemindersScreen`
+  (list + add + complete + delete).
+- `App.kt` restructured to a 5-destination bottom nav (Documents, Search, Ask, Activity, Profile);
+  Import moved to a Library action route. Added `SearchViewModelTest` + `RemindersViewModelTest`.
+
+**Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL** (APK ~11.4 MB);
+`gradlew :composeApp:testDebugUnitTest` → **20/20 green**; backend `mvn test` → **45/45 green**.
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.

@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
@@ -39,6 +40,11 @@ interface FolioApi {
     suspend fun verifyPurchase(productId: String, purchaseToken: String): EntitlementDto
     suspend fun restore(platform: String = "google"): EntitlementDto
     suspend fun logout()
+    suspend fun search(query: String, limit: Int = 50): List<SearchHitDto>
+    suspend fun listReminders(): List<ReminderDto>
+    suspend fun createReminder(request: CreateReminderRequest): ReminderDto
+    suspend fun updateReminder(id: String, status: String): ReminderDto
+    suspend fun deleteReminder(id: String)
     fun close()
 }
 
@@ -169,6 +175,34 @@ class KtorFolioApi(
 
     override suspend fun logout() {
         client.post(auth("/auth/logout")) { header("Authorization", authHeader()) }
+    }
+
+    override suspend fun search(query: String, limit: Int): List<SearchHitDto> =
+        client.get(auth("/search")) {
+            parameter("q", query)
+            parameter("limit", limit)
+            header("Authorization", authHeader())
+        }.body<SearchResponseDto>().results
+
+    override suspend fun listReminders(): List<ReminderDto> =
+        client.get(auth("/reminders")) { header("Authorization", authHeader()) }.body()
+
+    override suspend fun createReminder(request: CreateReminderRequest): ReminderDto =
+        client.post(auth("/reminders")) {
+            contentType(ContentType.Application.Json)
+            header("Authorization", authHeader())
+            setBody(request)
+        }.body()
+
+    override suspend fun updateReminder(id: String, status: String): ReminderDto =
+        client.patch(auth("/reminders/$id")) {
+            contentType(ContentType.Application.Json)
+            header("Authorization", authHeader())
+            setBody(UpdateReminderRequest(status))
+        }.body()
+
+    override suspend fun deleteReminder(id: String) {
+        client.delete(auth("/reminders/$id")) { header("Authorization", authHeader()) }
     }
 
     override fun close() = client.close()

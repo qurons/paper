@@ -3,9 +3,12 @@ package com.foliomind.core.network
 import com.foliomind.core.network.AskRequest
 import com.foliomind.core.network.AskResponse
 import com.foliomind.core.network.ConsentStatus
+import com.foliomind.core.network.CreateReminderRequest
 import com.foliomind.core.network.DocumentDto
 import com.foliomind.core.network.EntitlementDto
 import com.foliomind.core.network.FolioApi
+import com.foliomind.core.network.ReminderDto
+import com.foliomind.core.network.SearchHitDto
 import com.foliomind.core.network.SummaryResponse
 import com.foliomind.core.network.TranslationJobDto
 import com.foliomind.core.network.TranslationPageDto
@@ -118,6 +121,36 @@ open class FakeFolioApi(
     override suspend fun restore(platform: String): EntitlementDto = entitlement
 
     override suspend fun logout() { loggedOut = true }
+
+    var searchResults = listOf(SearchHitDto(documentId = "1", title = "Car Warranty", matchType = "title", snippet = "Car Warranty"))
+    val reminders = mutableListOf(
+        ReminderDto(id = "r1", title = "Renew passport", dueAt = "2027-01-01T09:00:00Z", status = "SCHEDULED", userConfirmed = true)
+    )
+    var createdReminder: CreateReminderRequest? = null
+
+    override suspend fun search(query: String, limit: Int): List<SearchHitDto> =
+        searchResults.filter { it.title.contains(query, ignoreCase = true) }
+
+    override suspend fun listReminders(): List<ReminderDto> = reminders.toList()
+
+    override suspend fun createReminder(request: CreateReminderRequest): ReminderDto {
+        createdReminder = request
+        val r = ReminderDto(id = "r" + (reminders.size + 1), title = request.title, dueAt = request.dueAt,
+            status = "SCHEDULED", userConfirmed = request.userConfirmed)
+        reminders.add(r)
+        return r
+    }
+
+    override suspend fun updateReminder(id: String, status: String): ReminderDto {
+        val idx = reminders.indexOfFirst { it.id == id }
+        val updated = reminders[idx].copy(status = status)
+        reminders[idx] = updated
+        return updated
+    }
+
+    override suspend fun deleteReminder(id: String) {
+        reminders.removeAll { it.id == id }
+    }
 
     override fun close() {}
 }
