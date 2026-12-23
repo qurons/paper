@@ -47,14 +47,14 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [~] P0 RAG retrieval (chunk retrieval + bounded context; embeddings/vector pending)
 - [V] P0 Q&A response citations (`/assistant/answers`)
 - [V] P0 Insufficient-evidence behavior (mock abstains + test)
-- [ ] P1 Date/amount/party extraction
+- [V] P1 Date/amount/party extraction (POST /documents/{id}/extract, grounded + confidence + page ref)
 - [ ] P1 Cross-document Q&A
 
 ## Epic F — Privacy / security
 - [V] P0 Consent capture/versioning (grant/revoke endpoints + AI/translation enforcement + tests)
-- [~] P0 No-content logging tests (correlation filter + no-body logging; dedicated test pending)
+- [V] P0 No-content logging tests (ListAppender sentinel guard)
 - [V] P0 Cross-tenant access tests
-- [~] P0 Signed URL expiry tests (TTL set; assertion pending)
+- [V] P0 Signed URL expiry tests (upload 15m / download 5m bounded)
 - [~] P0 Deletion propagation (worker drains DELETE jobs + object delete; full cascade pending)
 - [V] P1 Export workflow (owner-scoped metadata export)
 
@@ -139,6 +139,17 @@ Continued the plan (owner: "reja bo'yicha davom et"). Delivered and build-verifi
 
 **Verification (this session):** `mvn test` → **BUILD SUCCESS, 22/22 green** (adds pipeline,
 consent-required, summary, reminders, translation lifecycle, billing, export/delete flows). Committed in 3 commits.
+
+### 2026-12-23 — Session 3: Extraction + privacy/security tests
+- **Structured extraction (FR-009)**: `ExtractionProviderPort` + deterministic `MockExtractionProvider`
+  (dates, amounts, parties, document type, identifiers with confidence + page + evidence),
+  `document_entity` persistence, `StructuredExtractionService`, `POST /documents/{id}/extract` and
+  `GET /documents/{id}/entities`. Consent + ownership enforced; re-run is idempotent.
+- **Security tests**: `SignedUrlExpiryTest` (upload 15m / download 5m bounded, future) and
+  `NoContentLoggingTest` (Logback ListAppender asserts a document-content sentinel never appears
+  in any log event across ingestion, Q&A and extraction).
+
+**Verification (this session):** `mvn test` → **BUILD SUCCESS, 29/29 green**.
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
