@@ -37,13 +37,13 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 ## Epic D — Library and OCR
 - [V] P0 Document list/detail/rename/delete
 - [ ] P0 PDF viewer (mobile)
-- [~] P0 OCR adapter and page text (port + mock; real engine behind benchmark)
+- [V] P0 OCR adapter and page text (pipeline persists pages+chunks; real engine behind benchmark)
 - [~] P0 Full-text search (portable lexical search live; Postgres GIN FTS in migration, query swap pending)
 - [ ] P1 Tags and categories
 
 ## Epic E — AI
 - [V] P0 LLM provider abstraction (port + mock)
-- [ ] P0 Summary endpoint
+- [V] P0 Summary endpoint (POST /documents/{id}/summaries, grounded, consent-gated)
 - [~] P0 RAG retrieval (chunk retrieval + bounded context; embeddings/vector pending)
 - [V] P0 Q&A response citations (`/assistant/answers`)
 - [V] P0 Insufficient-evidence behavior (mock abstains + test)
@@ -51,18 +51,18 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [ ] P1 Cross-document Q&A
 
 ## Epic F — Privacy / security
-- [~] P0 Consent capture/versioning (entity + repo + active-consent query; endpoints pending)
+- [V] P0 Consent capture/versioning (grant/revoke endpoints + AI/translation enforcement + tests)
 - [~] P0 No-content logging tests (correlation filter + no-body logging; dedicated test pending)
 - [V] P0 Cross-tenant access tests
 - [~] P0 Signed URL expiry tests (TTL set; assertion pending)
-- [~] P0 Deletion propagation (deletion job enqueued; worker pending)
+- [~] P0 Deletion propagation (worker drains DELETE jobs + object delete; full cascade pending)
 - [ ] P1 Export workflow
 
 ## Epic G — Monetization
 - [ ] P1 Usage metering
-- [~] P1 Entitlement service (schema ready; service pending)
-- [ ] P1 Google Play purchase verification
-- [ ] P1 Restore purchases
+- [V] P1 Entitlement service (server-authoritative, ad-free derivation)
+- [~] P1 Google Play purchase verification (port + mock + flow; real API pending)
+- [~] P1 Restore purchases (endpoint + effective state; store query pending)
 - [ ] P2 Team plan
 
 ## Epic H — Release
@@ -73,13 +73,13 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [ ] P1 ASO listing and onboarding experiments
 
 ## Epic G2 — Translation
-- [ ] P0 Immutable source and derived artifact lineage (schema ready; code pending)
+- [V] P0 Immutable source and derived artifact lineage (derived_document + job)
 - [ ] P0 PDF/DOCX extraction and layout segmentation
 - [V] P0 Translation provider port and language detection (port + mock)
-- [ ] P0 Context-aware segment translation and protected tokens
+- [~] P0 Context-aware segment translation and protected tokens (segment pipeline; protected-token rules pending)
 - [ ] P0 PDF reconstruction and overflow detection
-- [ ] P0 Page preview, warnings and manual correction
-- [ ] P1 Bilingual mode, glossary and text-first fallback
+- [V] P0 Page preview, warnings and manual correction (pages/correct/finalize)
+- [~] P1 Bilingual mode, glossary and text-first fallback (modes enum + glossary entity; rendering pending)
 - [ ] P1 Additional formats after fidelity benchmark
 
 ## Epic H2 — Localization and onboarding
@@ -92,7 +92,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 ## Epic I — Monetization and ads
 - [ ] P0 Free-tier approved ad placements and remote kill switch
 - [ ] P0 Pro $1/month and Premium $10/year store products
-- [~] P0 Backend purchase validation and entitlement state machine (schema ready)
+- [V] P0 Backend purchase validation and entitlement state machine (verify + effective tier)
 - [ ] P0 Restore, refund, expiry and renewal handling
 - [x] P0 Privacy boundary: no document/AI data in ad targeting (design enforced in config/docs)
 - [ ] P1 Pricing and quota model validated against provider costs
@@ -122,6 +122,22 @@ Statuses below are updated as each area is verified.
 Spring context load on H2). Build uses JDK 21 via `maven-central-settings.xml` (the machine's
 default Maven mirror points to an unreachable internal Nexus). Mobile KMP scaffold is committed
 but its Gradle app build is intentionally deferred (heavy toolchain; see mobile README).
+
+### 2026-12-23 — Session 2: Core pipelines
+Continued the plan (owner: "reja bo'yicha davom et"). Delivered and build-verified:
+- **Processing pipeline**: `DocumentProcessingService` (QUEUED→PROCESSING→READY, persists pages +
+  chunks, emits outbox), `OutboxService`/`outbox_event`, and `JobWorker` (scheduled, lease +
+  bounded retry + dead-letter; gated by `foliomind.worker.enabled`).
+- **Consent**: `/me/consent` grant/status endpoints; AI (assistant + summary) and translation now
+  hard-require active consent (`CONSENT_REQUIRED` 403).
+- **Summary**: `POST /documents/{id}/summaries` (grounded).
+- **Reminders**: full CRUD with the extraction-date user-confirmation gate (FR-010).
+- **Translation**: entities + deterministic pipeline (extract→translate→reconstruct→validate→
+  derived), page warnings/review states, segment correction, finalize, short-lived download.
+- **Billing**: verification port + mock, server-authoritative `EntitlementService`, `/billing/*`.
+
+**Verification (this session):** `mvn test` → **BUILD SUCCESS, 21/21 green** (adds pipeline,
+consent-required, summary, reminders, translation lifecycle, billing flows). Committed in 3 commits.
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
