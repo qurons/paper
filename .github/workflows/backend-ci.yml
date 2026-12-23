@@ -23,5 +23,7 @@ jobs:
           cache: maven
       - name: Run tests
         run: mvn -B -ntp test
+      - name: OpenAPI contract check
+        run: mvn -B -ntp -Dtest=OpenApiContractTest test
       - name: Package
         run: mvn -B -ntp -DskipTests package

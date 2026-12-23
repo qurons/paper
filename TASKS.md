@@ -14,7 +14,8 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 
 ## Epic A — Foundation
 - [V] P0 Monorepo/repository structure (`backend/`, `mobile/`, `infra/`, `docs/`, git initialised)
-- [x] P0 CI, formatting, tests, dependency scanning → backend CI workflow added; mobile CI + dep-scan pending
+- [x] P0 CI, formatting, tests, dependency scanning → backend CI + OpenAPI contract step; mobile CI + dep-scan pending
+- [V] P0 OpenAPI contract (springdoc /v3/api-docs + bearer scheme; OpenApiContractTest fails on route removal)
 - [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
 - [~] P1 Tracing and metrics baseline (Actuator health/metrics live; tracing pending)
@@ -213,6 +214,14 @@ category validation, reprocess clear+requeue, non-reprocessable rejection).
 
 **Verification (this session):** `mvn test` → **BUILD SUCCESS, 44/44 green** (adds archive visibility
 flow and a token-works-before / rejected-after logout test).
+
+### 2026-12-23 — Session 9: OpenAPI + CI contract check
+- springdoc-openapi 2.7.0 (`/v3/api-docs`, `/swagger-ui.html`), `OpenApiConfig` with bearer JWT scheme,
+  info v1. Security permits the docs endpoints.
+- `OpenApiContractTest` asserts 18 core versioned paths + the `bearerAuth` scheme (fails if a P0 route
+  is removed/renamed). CI runs it as an explicit "OpenAPI contract check" step.
+
+**Verification (this session):** `mvn test` → **BUILD SUCCESS, 45/45 green** (adds OpenAPI contract test).
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
