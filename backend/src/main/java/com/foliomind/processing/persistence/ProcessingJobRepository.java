@@ -36,4 +36,24 @@ public interface ProcessingJobRepository extends JpaRepository<ProcessingJobEnti
                and j.lockedUntil <= :now
             """)
   List<ProcessingJobEntity> findExpiredLeases(@Param("now") Instant now);
+
+  /**
+   * Atomic lease acquisition for horizontal workers: locks the next claimable rows and skips any
+   * already locked by another worker (Postgres only; used when {@code
+   * foliomind.worker.atomic-claim} is enabled). Call inside a transaction that then marks the rows
+   * RUNNING.
+   */
+  @Query(
+      value =
+          """
+              select * from processing_job
+               where status = 'PENDING'
+                 and available_at <= cast(:now as timestamptz)
+               order by available_at asc
+               limit :batch
+               for update skip locked
+              """,
+      nativeQuery = true)
+  List<ProcessingJobEntity> findClaimableForUpdate(
+      @Param("now") Instant now, @Param("batch") int batch);
 }

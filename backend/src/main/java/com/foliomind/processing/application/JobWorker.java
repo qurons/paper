@@ -11,64 +11,61 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Durable job worker (docs 08 §4). Polls claimable jobs, leases them, dispatches by type, and
- * applies bounded exponential backoff with dead-lettering. Disabled by default; enable with {@code
- * foliomind.worker.enabled=true}. Each state transition is its own transaction (no long-running
- * transaction across the external call), so a failing handler rolls back only its own writes. In
- * production the claim should use {@code SELECT ... FOR UPDATE SKIP LOCKED}.
+ * Durable job worker (docs 08 §4). Atomically claims jobs (Postgres {@code FOR UPDATE SKIP LOCKED}
+ * when {@code foliomind.worker.atomic-claim=true}, portable otherwise), dispatches by type, and
+ * applies bounded exponential backoff with dead-lettering. The claim transaction commits before the
+ * (slow) handler runs, so row locks are not held across external calls. Disabled by default; enable
+ * with {@code foliomind.worker.enabled=true}.
  */
 @Component
 @ConditionalOnProperty(name = "foliomind.worker.enabled", havingValue = "true")
 public class JobWorker {
 
   private static final Logger log = LoggerFactory.getLogger(JobWorker.class);
-  private static final int BATCH = 10;
-  private static final long LEASE_SECONDS = 120;
 
+  private final JobClaimService claimService;
   private final ProcessingJobRepository jobRepository;
   private final DocumentProcessingService processingService;
   private final ObjectStoragePort storage;
+  private final boolean atomicClaim;
   private final int maxAttempts;
   private final long retryBackoffMs;
 
   public JobWorker(
+      JobClaimService claimService,
       ProcessingJobRepository jobRepository,
       DocumentProcessingService processingService,
       ObjectStoragePort storage,
+      @Value("${foliomind.worker.atomic-claim:false}") boolean atomicClaim,
       @Value("${foliomind.worker.max-attempts:4}") int maxAttempts,
       @Value("${foliomind.worker.retry-backoff-ms:1000}") long retryBackoffMs) {
+    this.claimService = claimService;
     this.jobRepository = jobRepository;
     this.processingService = processingService;
     this.storage = storage;
+    this.atomicClaim = atomicClaim;
     this.maxAttempts = maxAttempts;
     this.retryBackoffMs = retryBackoffMs;
   }
 
   @Scheduled(fixedDelayString = "${foliomind.worker.poll-interval-ms:5000}")
   public void poll() {
-    List<ProcessingJobEntity> jobs =
-        jobRepository.findClaimable(JobStatus.PENDING, Instant.now(), PageRequest.of(0, BATCH));
+    List<ProcessingJobEntity> jobs = claimService.claim(atomicClaim, Instant.now());
     for (ProcessingJobEntity job : jobs) {
       try {
-        run(job);
+        dispatch(job);
+        markSucceeded(job);
       } catch (Exception e) {
         handleFailure(job, e);
       }
     }
   }
 
-  /** Claims and runs one job. Public for deterministic testing. */
-  public void run(ProcessingJobEntity job) {
-    job.setStatus(JobStatus.RUNNING);
-    job.setLockedUntil(Instant.now().plusSeconds(LEASE_SECONDS));
-    job.setAttempts(job.getAttempts() + 1);
-    jobRepository.save(job);
-
+  void dispatch(ProcessingJobEntity job) {
     switch (job.getJobType()) {
       case OCR -> processingService.processQueuedDocument(job.getDocumentId());
       case DELETE -> {
@@ -78,7 +75,9 @@ public class JobWorker {
       }
       default -> log.info("no-op handler for jobType={}", job.getJobType());
     }
+  }
 
+  private void markSucceeded(ProcessingJobEntity job) {
     job.setStatus(JobStatus.SUCCEEDED);
     job.setLockedUntil(null);
     jobRepository.save(job);
@@ -91,8 +90,7 @@ public class JobWorker {
       job.setLastErrorCode(code);
       log.warn("job dead-lettered jobId={} attempts={}", job.getId(), job.getAttempts());
     } else {
-      long backoff =
-          (long) (Math.pow(2, job.getAttempts()) * retryBackoffMs); // bounded exponential
+      long backoff = (long) (Math.pow(2, job.getAttempts()) * retryBackoffMs);
       job.setStatus(JobStatus.PENDING);
       job.setAvailableAt(Instant.now().plusMillis(backoff));
       job.setLastErrorCode(code);

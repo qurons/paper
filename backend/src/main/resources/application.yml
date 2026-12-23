@@ -95,6 +95,7 @@ foliomind:
     poll-interval-ms: 5000
     max-attempts: 4
     retry-backoff-ms: 1000
+    atomic-claim: ${WORKER_ATOMIC_CLAIM:false}
   outbox:
     enabled: ${OUTBOX_ENABLED:false}
     poll-interval-ms: 5000

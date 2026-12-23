@@ -31,6 +31,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
 - [~] P1 Tracing and metrics baseline (Actuator health/metrics live; tracing pending)
 - [V] Worker + outbox: `JobWorker` (configurable max-attempts/backoff, dead-letter) and `OutboxPublisher` verified end-to-end (happy path, retry→DEAD_LETTERED, outbox publish)
+- [V] Atomic job claim: `JobClaimService` uses `SELECT … FOR UPDATE SKIP LOCKED` (Postgres, `foliomind.worker.atomic-claim=true`); `WorkerConcurrencyPostgresTest` proves concurrent workers claim disjoint jobs (no double-processing)
 - [V] Real-time processing status: `GET /documents/{id}/processing` (snapshot) + `GET /documents/{id}/processing/stream` (SSE) — tested
 
 ## Epic B — Identity
@@ -421,6 +422,17 @@ is private in 0.11.1 → used `performAuthorizationRequest` + PendingIntent.)
 - `ProcessingStreamTest`: snapshot READY/100%/1 page; SSE async → body contains `event:status` + READY.
 
 **Verification (this session):** `mvn test` → **54 run / 0 failures / 2 skipped**; `spotless:apply` clean.
+
+### 2026-12-23 — Session 26: Atomic job claim (FOR UPDATE SKIP LOCKED)
+- Added `ProcessingJobRepository.findClaimableForUpdate` (native `… FOR UPDATE SKIP LOCKED`) and
+  `JobClaimService.claim(atomic, now)` that locks + marks RUNNING in one transaction (lock released
+  before the slow handler runs). `JobWorker` now claims via this service; `foliomind.worker.atomic-claim`
+  selects atomic (Postgres) vs portable (H2/dev) — default false so H2 tests are unaffected.
+- `WorkerConcurrencyPostgresTest` (gated, real Postgres): 12 QUEUED docs + 3 concurrent worker threads →
+  all jobs SUCCEEDED, each doc exactly 1 page, no dead-letters → disjoint claims under concurrency.
+
+**Verification (this session):** default `mvn test` → **55 run / 0 failures / 3 skipped**; with
+`-Dfoliomind.postgres.it=true` the concurrency test → **1/1 green** on the running Postgres (5433).
 
 ## Next up (recommended order)
 Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,
