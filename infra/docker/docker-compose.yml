@@ -2,14 +2,14 @@ name: foliomind
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: foliomind-postgres
     environment:
       POSTGRES_DB: foliomind
       POSTGRES_USER: foliomind
       POSTGRES_PASSWORD: foliomind
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

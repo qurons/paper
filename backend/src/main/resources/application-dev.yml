@@ -1,7 +1,7 @@
 # Local development profile. Expects `docker compose up` in infra/docker for Postgres + MinIO.
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/foliomind
+    url: jdbc:postgresql://localhost:5433/foliomind
     username: foliomind
     password: foliomind
 

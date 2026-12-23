@@ -9,7 +9,7 @@ import java.util.List;
 @Component
 public class MockEmbeddingProvider implements EmbeddingProviderPort {
 
-    private static final int DIMS = 8;
+    private static final int DIMS = 384;
 
     @Override
     public List<double[]> embed(List<String> texts) {

@@ -3,7 +3,7 @@ spring:
     name: foliomind-backend
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/foliomind}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/foliomind}
     username: ${DB_USER:foliomind}
     password: ${DB_PASSWORD:foliomind}
     hikari:

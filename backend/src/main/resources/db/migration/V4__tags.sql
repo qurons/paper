@@ -5,9 +5,10 @@ CREATE TABLE tag (
     id            UUID PRIMARY KEY,
     owner_user_id UUID NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
     name          VARCHAR(64) NOT NULL,
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE (owner_user_id, lower(name))
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Case-insensitive uniqueness per owner (expression index; not allowed as a table constraint).
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tag_owner_name ON tag(owner_user_id, lower(name));
 
 CREATE TABLE document_tag (
     id          UUID PRIMARY KEY,

@@ -50,14 +50,14 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] P0 Document list/detail/rename/delete/archive (PATCH /documents/{id}/archive, list ?archived=)
 - [ ] P0 PDF viewer (mobile)
 - [V] P0 OCR adapter and page text (pipeline persists pages+chunks; real engine behind benchmark)
-- [~] P0 Full-text search (title+content ranked, owner-scoped; Postgres GIN FTS pending)
+- [V] P0 Full-text search (title+content ranked; Postgres tsvector/GIN `FullTextSearchService` verified on real Postgres; portable lexical is the H2/default path)
 - [V] P1 Tags and categories (tag CRUD + list filter by tag/category, PATCH category)
 - [V] P1 Reprocess (POST /documents/{id}/reprocess: clears prior pages/chunks/entities, re-queues)
 
 ## Epic E — AI
 - [V] P0 LLM provider abstraction (port + mock)
 - [V] P0 Summary endpoint (POST /documents/{id}/summaries, grounded, consent-gated)
-- [~] P0 RAG retrieval (chunk retrieval + bounded context; embeddings/vector pending)
+- [V] P0 RAG retrieval (chunk retrieval + bounded context; pgvector embeddings indexed + cosine search via `EmbeddingIndexService`/`SemanticSearchService`)
 - [V] P0 Q&A response citations (`/assistant/answers`)
 - [V] P0 Insufficient-evidence behavior (mock abstains + test)
 - [V] P1 Date/amount/party extraction (POST /documents/{id}/extract, grounded + confidence + page ref)
@@ -338,6 +338,25 @@ green** (verified via test-results XML). Backend `mvn test` → **45/45 green**.
 **Verification (this session):** `gradlew :composeApp:test` **BUILD SUCCESSFUL**; backend `mvn test` →
 **45/45 green** (profile not active by default).
 
+### 2026-12-23 — Session 20: Postgres FTS + pgvector embeddings (verified on real DB)
+- Docker Desktop started; `docker compose up -d postgres` (image switched to **pgvector/pgvector:pg16**).
+  Host had another Postgres on 5432, so the container is published on **host port 5433** (compose +
+  `application.yml`/`application-dev.yml` updated).
+- Flyway **V6**: `CREATE EXTENSION vector`, stored `tsvector` generated column + GIN index on
+  `document_page`, `document_chunk.embedding vector(384)` + ivfflat index.
+- Repos: `DocumentPageRepository.searchFullText` (ts_rank) and `DocumentChunkRepository.setEmbedding`/
+  `findNearest` (cosine `<=>`), with `TextSearchHit`/`VectorHit` projections.
+- Services: `FullTextSearchService`, `EmbeddingIndexService`, `SemanticSearchService`; mock embedding
+  dim set to 384. `PostgresSearchIntegrationTest` exercises FTS + vector on a real DB, gated by
+  `-Dfoliomind.postgres.it=true` (skipped by default → CI-safe).
+- Fixes found via the real DB: V4 table-level expression UNIQUE → unique index; V1 `JSONB` columns →
+  `text` (Hibernate binds String; re-introduce jsonb later via `@JdbcTypeCode(SqlTypes.JSON)` if needed).
+- Note: MinIO image pull is blocked by the environment's registry (Docker Hub 403 / quay 401); object
+  storage uses the disabled adapter in dev/tests.
+
+**Verification (this session):** default `mvn test` → **46 run, 0 failures, 1 skipped** (integration off
+by default); with `-Dfoliomind.postgres.it=true` the Postgres FTS+vector integration test → **1/1 green**.
+
 ## Next up (recommended order)
 Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,
 translation pipeline, billing/entitlement, usage metering, account export/delete, preferences,
@@ -348,7 +367,8 @@ Remaining (mostly need external dependencies):
 1. **GitHub push** — needs the repo URL (then add remote `origin` and push `main`).
 2. **Real OIDC provider** — needs an IdP (Keycloak/Auth0/etc.); wire `/me` claims + real tokens;
    mobile `tokenProvider` → real OAuth2 (AppAuth).
-3. **Postgres FTS + embeddings/vector** — needs the Docker daemon running for Postgres/pgvector
-   (`docker compose up -d`); swap lexical search for `tsvector`, add vector index behind benchmark.
-4. **Real OCR/LLM/translation adapters** — provider API keys + benchmark corpus.
+3. **Real OCR/LLM/translation adapters** — provider API keys + benchmark corpus (ports ready).
+4. **Object storage in dev** — MinIO image pull is blocked on this machine's registry; point compose to
+   an allowed mirror or use a local MinIO binary to exercise the MinIO adapter.
 5. **Polish**: spotless formatting in CI, dark theme, onboarding illustrations, accessibility pass.
+(Done: Postgres FTS + pgvector embeddings verified on a real DB — see Session 20.)

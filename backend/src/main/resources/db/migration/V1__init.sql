@@ -15,8 +15,8 @@ CREATE TABLE user_preference (
     user_id                  UUID PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
     locale                   VARCHAR(35) NOT NULL DEFAULT 'en',
     timezone                 VARCHAR(64),
-    notification_preferences JSONB,
-    privacy_preferences      JSONB,
+    notification_preferences text,
+    privacy_preferences      text,
     updated_at               TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -74,7 +74,7 @@ CREATE TABLE document_chunk (
     chunk_index  INT NOT NULL,
     content      TEXT NOT NULL,
     token_count  INT,
-    metadata     JSONB,
+    metadata     text,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (document_id, chunk_index)
 );
@@ -101,7 +101,7 @@ CREATE TABLE processing_job (
     available_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
     locked_until     TIMESTAMPTZ,
     last_error_code  VARCHAR(64),
-    payload          JSONB,
+    payload          text,
     idempotency_key  VARCHAR(255),
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -189,7 +189,7 @@ CREATE TABLE translation_job (
     target_language    VARCHAR(35) NOT NULL,
     source_language    VARCHAR(35),
     mode               VARCHAR(32) NOT NULL,
-    options_json       JSONB,
+    options_json       text,
     status             VARCHAR(32) NOT NULL,
     progress           INT NOT NULL DEFAULT 0,
     error_code         VARCHAR(64),
@@ -206,7 +206,7 @@ CREATE TABLE translation_page (
     translation_job_id UUID NOT NULL REFERENCES translation_job(id) ON DELETE CASCADE,
     page_number        INT NOT NULL,
     fidelity_status    VARCHAR(32),
-    warnings_json      JSONB,
+    warnings_json      text,
     preview_object_key VARCHAR(1024),
     UNIQUE (translation_job_id, page_number)
 );
@@ -219,8 +219,8 @@ CREATE TABLE translation_segment (
     translated_text_ref TEXT,
     confidence         NUMERIC(5,4),
     review_status      VARCHAR(32),
-    bbox_json          JSONB,
-    style_json         JSONB
+    bbox_json          text,
+    style_json         text
 );
 CREATE INDEX idx_translation_segment_page ON translation_segment(translation_page_id);
 
@@ -252,7 +252,7 @@ CREATE TABLE outbox_event (
     aggregate_type VARCHAR(64) NOT NULL,
     aggregate_id   UUID NOT NULL,
     event_type     VARCHAR(64) NOT NULL,
-    payload        JSONB NOT NULL,
+    payload        text NOT NULL,
     occurred_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     published_at   TIMESTAMPTZ
 );

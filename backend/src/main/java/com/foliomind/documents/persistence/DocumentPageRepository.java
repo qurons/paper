@@ -1,5 +1,7 @@
 package com.foliomind.documents.persistence;
 
+import com.foliomind.search.TextSearchHit;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -27,4 +29,17 @@ public interface DocumentPageRepository extends JpaRepository<DocumentPageEntity
              order by d.updatedAt desc
             """)
     List<DocumentPageEntity> searchByText(@Param("owner") UUID owner, @Param("q") String q);
+
+    /** PostgreSQL full-text search ranked by ts_rank. Native — runs only on Postgres (not H2). */
+    @Query(value = """
+            select d.id as document_id, p.page_number as page_number,
+                   ts_rank(p.textsearch, plainto_tsquery('simple', :query)) as rank
+            from document_page p
+            join document d on d.id = p.document_id
+            where d.owner_user_id = :owner
+              and d.status <> 'DELETED'
+              and p.textsearch @@ plainto_tsquery('simple', :query)
+            order by rank desc
+            """, nativeQuery = true)
+    List<TextSearchHit> searchFullText(@Param("owner") UUID owner, @Param("query") String query, Pageable pageable);
 }
