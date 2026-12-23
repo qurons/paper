@@ -1,5 +1,7 @@
 package com.foliomind.shared.config;
 
+import com.foliomind.shared.idempotency.IdempotencyFilter;
+import com.foliomind.shared.ratelimit.RateLimitFilter;
 import com.foliomind.shared.security.TokenRevocationFilter;
 import com.foliomind.shared.web.CorrelationIdFilter;
 import org.springframework.context.annotation.Bean;
@@ -25,7 +27,9 @@ public class SecurityConfig {
   SecurityFilterChain filterChain(
       HttpSecurity http,
       CorrelationIdFilter correlationIdFilter,
-      TokenRevocationFilter tokenRevocationFilter)
+      TokenRevocationFilter tokenRevocationFilter,
+      RateLimitFilter rateLimitFilter,
+      IdempotencyFilter idempotencyFilter)
       throws Exception {
     http.csrf(AbstractHttpConfigurer::disable)
         .cors(Customizer.withDefaults())
@@ -44,7 +48,9 @@ public class SecurityConfig {
                     .permitAll())
         .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
         .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class)
-        .addFilterAfter(tokenRevocationFilter, BearerTokenAuthenticationFilter.class);
+        .addFilterAfter(tokenRevocationFilter, BearerTokenAuthenticationFilter.class)
+        .addFilterAfter(rateLimitFilter, TokenRevocationFilter.class)
+        .addFilterAfter(idempotencyFilter, RateLimitFilter.class);
     return http.build();
   }
 }

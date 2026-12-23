@@ -86,6 +86,10 @@ foliomind:
   notifications:
     enabled: ${NOTIFICATIONS_ENABLED:false}
     poll-interval-ms: 60000
+  rate-limit:
+    enabled: true
+    general-per-minute: 1000
+    ai-per-minute: 200
 
 logging:
   pattern:
