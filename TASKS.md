@@ -31,6 +31,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
 - [~] P1 Tracing and metrics baseline (Actuator health/metrics live; tracing pending)
 - [V] Worker + outbox: `JobWorker` (configurable max-attempts/backoff, dead-letter) and `OutboxPublisher` verified end-to-end (happy path, retry→DEAD_LETTERED, outbox publish)
+- [V] Real-time processing status: `GET /documents/{id}/processing` (snapshot) + `GET /documents/{id}/processing/stream` (SSE) — tested
 
 ## Epic B — Identity
 - [V] P0 Integrate OIDC (Keycloak realm `foliomind`; dev `issuer-uri`; `KeycloakOidcIntegrationTest` validates a real token with the resource-server decoder)
@@ -410,6 +411,16 @@ is private in 0.11.1 → used `performAuthorizationRequest` + PendingIntent.)
   job retries then DEAD_LETTERED at max-attempts with error code; (3) outbox events get marked published.
 
 **Verification (this session):** `mvn test` → **52 run / 0 failures / 2 skipped**; `spotless:apply` clean.
+
+### 2026-12-23 — Session 25: Real-time processing status (SSE)
+- `ProcessingStatusService.snapshot(owner, docId)` → `ProcessingStatusDto` (status, progress %, terminal,
+  per-page status/confidence).
+- `GET /documents/{id}/processing` (snapshot) and `GET /documents/{id}/processing/stream` (SSE): emits a
+  `status` event immediately; completes when terminal, else a daemon `ScheduledExecutorService` polls
+  every 1s until terminal/timeout (docs 04 §2 optional SSE).
+- `ProcessingStreamTest`: snapshot READY/100%/1 page; SSE async → body contains `event:status` + READY.
+
+**Verification (this session):** `mvn test` → **54 run / 0 failures / 2 skipped**; `spotless:apply` clean.
 
 ## Next up (recommended order)
 Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,

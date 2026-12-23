@@ -9,14 +9,20 @@ import com.foliomind.documents.api.dto.UploadIntentResponse;
 import com.foliomind.documents.application.DocumentProcessingService;
 import com.foliomind.documents.application.DocumentService;
 import com.foliomind.documents.application.TagService;
+import com.foliomind.processing.api.ProcessingStatusDto;
+import com.foliomind.processing.application.ProcessingStatusService;
 import com.foliomind.shared.security.CurrentUserProvider;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * Document endpoints (API spec §2). All routes require authentication and enforce ownership via the
@@ -29,16 +35,26 @@ public class DocumentsController {
   private final DocumentService documentService;
   private final TagService tagService;
   private final DocumentProcessingService processingService;
+  private final ProcessingStatusService statusService;
   private final CurrentUserProvider currentUser;
+  private final ScheduledExecutorService streamExecutor =
+      Executors.newSingleThreadScheduledExecutor(
+          r -> {
+            Thread t = new Thread(r, "processing-stream");
+            t.setDaemon(true);
+            return t;
+          });
 
   public DocumentsController(
       DocumentService documentService,
       TagService tagService,
       DocumentProcessingService processingService,
+      ProcessingStatusService statusService,
       CurrentUserProvider currentUser) {
     this.documentService = documentService;
     this.tagService = tagService;
     this.processingService = processingService;
+    this.statusService = statusService;
     this.currentUser = currentUser;
   }
 
@@ -113,5 +129,43 @@ public class DocumentsController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void removeTag(@PathVariable UUID documentId, @PathVariable UUID tagId) {
     tagService.removeTag(currentUser.requireUserId(), documentId, tagId);
+  }
+
+  @GetMapping("/{documentId}/processing")
+  public ProcessingStatusDto processingStatus(@PathVariable UUID documentId) {
+    return statusService.snapshot(currentUser.requireUserId(), documentId);
+  }
+
+  @GetMapping("/{documentId}/processing/stream")
+  public SseEmitter processingStream(@PathVariable UUID documentId) {
+    UUID owner = currentUser.requireUserId();
+    SseEmitter emitter = new SseEmitter(TimeUnit.MINUTES.toMillis(2));
+    try {
+      ProcessingStatusDto snap = statusService.snapshot(owner, documentId);
+      emitter.send(SseEmitter.event().name("status").data(snap));
+      if (snap.terminal()) {
+        emitter.complete();
+        return emitter;
+      }
+      // Non-terminal: poll until terminal or timeout, then complete.
+      streamExecutor.scheduleAtFixedRate(
+          () -> {
+            try {
+              ProcessingStatusDto s = statusService.snapshot(owner, documentId);
+              emitter.send(SseEmitter.event().name("status").data(s));
+              if (s.terminal()) {
+                emitter.complete();
+              }
+            } catch (Exception e) {
+              emitter.completeWithError(e);
+            }
+          },
+          1,
+          1,
+          TimeUnit.SECONDS);
+    } catch (Exception e) {
+      emitter.completeWithError(e);
+    }
+    return emitter;
   }
 }
