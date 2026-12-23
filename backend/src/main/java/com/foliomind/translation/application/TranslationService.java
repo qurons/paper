@@ -59,6 +59,7 @@ public class TranslationService {
     private final TranslationProviderPort provider;
     private final ConsentService consentService;
     private final ObjectStoragePort storage;
+    private final com.foliomind.intelligence.application.MeteringService meteringService;
 
     public TranslationService(DocumentRepository documentRepository,
                               DocumentPageRepository sourcePageRepository,
@@ -68,7 +69,8 @@ public class TranslationService {
                               DerivedDocumentRepository derivedRepository,
                               TranslationProviderPort provider,
                               ConsentService consentService,
-                              ObjectStoragePort storage) {
+                              ObjectStoragePort storage,
+                              com.foliomind.intelligence.application.MeteringService meteringService) {
         this.documentRepository = documentRepository;
         this.sourcePageRepository = sourcePageRepository;
         this.jobRepository = jobRepository;
@@ -78,6 +80,7 @@ public class TranslationService {
         this.provider = provider;
         this.consentService = consentService;
         this.storage = storage;
+        this.meteringService = meteringService;
     }
 
     @Transactional
@@ -92,6 +95,11 @@ public class TranslationService {
         }
         TranslationMode mode = parseMode(req.mode());
 
+        List<DocumentPageEntity> sourcePages =
+                sourcePageRepository.findByDocumentIdOrderByPageNumberAsc(sourceDocumentId);
+        int pageCount = Math.max(1, sourcePages.size());
+        meteringService.enforceTranslation(owner, pageCount);
+
         TranslationJobEntity job = new TranslationJobEntity();
         job.setOwnerId(owner);
         job.setSourceDocumentId(sourceDocumentId);
@@ -104,14 +112,14 @@ public class TranslationService {
         job.setIdempotencyKey("tr-" + sourceDocumentId + "-" + req.targetLanguage());
         jobRepository.save(job);
 
-        runPipeline(job);
+        runPipeline(job, sourcePages);
+        meteringService.record(owner, com.foliomind.intelligence.domain.InteractionType.TRANSLATION,
+                "mock", "mock-translate", "translate-v1", 0, 0, pageCount);
         return toJobDto(job);
     }
 
-    private void runPipeline(TranslationJobEntity job) {
+    private void runPipeline(TranslationJobEntity job, List<DocumentPageEntity> sourcePages) {
         advance(job, TranslationStatus.EXTRACTING, 15);
-        List<DocumentPageEntity> sourcePages =
-                sourcePageRepository.findByDocumentIdOrderByPageNumberAsc(job.getSourceDocumentId());
 
         advance(job, TranslationStatus.TRANSLATING, 45);
         Set<String> allWarnings = new LinkedHashSet<>();

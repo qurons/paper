@@ -9,6 +9,8 @@ import com.foliomind.extraction.api.dto.ExtractedEntityDto;
 import com.foliomind.extraction.api.dto.ExtractResponse;
 import com.foliomind.extraction.persistence.DocumentEntityRecord;
 import com.foliomind.extraction.persistence.DocumentEntityRepository;
+import com.foliomind.intelligence.application.MeteringService;
+import com.foliomind.intelligence.domain.InteractionType;
 import com.foliomind.privacy.application.ConsentService;
 import com.foliomind.shared.error.ApiException;
 import org.springframework.stereotype.Service;
@@ -22,7 +24,7 @@ import java.util.UUID;
 /**
  * Structured extraction (FR-009, docs 09 §2). Grounded in the document's own extracted text: every
  * fact stores its page number and evidence text plus a confidence score. Requires ownership +
- * AI-processing consent. Re-running replaces prior results (idempotent per document).
+ * AI-processing consent + quota. Re-running replaces prior results (idempotent per document).
  */
 @Service
 public class StructuredExtractionService {
@@ -32,22 +34,26 @@ public class StructuredExtractionService {
     private final DocumentEntityRepository entityRepository;
     private final ExtractionProviderPort provider;
     private final ConsentService consentService;
+    private final MeteringService meteringService;
 
     public StructuredExtractionService(DocumentRepository documentRepository,
                                        DocumentPageRepository pageRepository,
                                        DocumentEntityRepository entityRepository,
                                        ExtractionProviderPort provider,
-                                       ConsentService consentService) {
+                                       ConsentService consentService,
+                                       MeteringService meteringService) {
         this.documentRepository = documentRepository;
         this.pageRepository = pageRepository;
         this.entityRepository = entityRepository;
         this.provider = provider;
         this.consentService = consentService;
+        this.meteringService = meteringService;
     }
 
     @Transactional
     public ExtractResponse extract(UUID owner, UUID documentId) {
         consentService.requireActive(owner, ConsentService.AI_PROCESSING);
+        meteringService.enforceAi(owner);
         documentRepository.findByIdAndOwnerUserId(documentId, owner)
                 .orElseThrow(() -> ApiException.notFound("document"));
 
@@ -67,6 +73,7 @@ public class StructuredExtractionService {
         }
         entityRepository.deleteByDocumentId(documentId);
         entityRepository.saveAll(stored);
+        meteringService.record(owner, InteractionType.EXTRACTION, "mock", "mock-extract", "extract-v1", 0, 0, 1);
         return new ExtractResponse(documentId.toString(), stored.stream().map(this::toDto).toList());
     }
 

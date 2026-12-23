@@ -65,6 +65,16 @@ foliomind:
       - image/jpeg
       - image/png
       - image/heic
+  quotas:
+    free:
+      ai-per-day: 20
+      translation-units-per-month: 50
+    pro:
+      ai-per-day: 200
+      translation-units-per-month: 1000
+    premium:
+      ai-per-day: 1000
+      translation-units-per-month: 5000
 
 logging:
   pattern:

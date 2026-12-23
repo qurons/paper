@@ -21,9 +21,14 @@ public class MockLlmProvider implements LlmProviderPort {
                     List.of(), true,
                     List.of("no_retrieved_evidence"), "mock", "mock-llm-1");
         }
+        // One citation per retrieved chunk so multi-document answers show multiple sources.
+        List<Evidence> evidence = new java.util.ArrayList<>();
+        List<String> chunks = request.contextChunks();
+        for (int i = 0; i < chunks.size(); i++) {
+            evidence.add(new Evidence("n/a", i + 1, "chunk-" + i, chunks.get(i)));
+        }
         return new GroundedAnswer(
                 "[mock grounded answer] The documents indicate ...",
-                List.of(new Evidence("unknown", 1, "chunk-0", request.contextChunks().get(0))),
-                false, List.of("mock_provider"), "mock", "mock-llm-1");
+                evidence, false, List.of("mock_provider"), "mock", "mock-llm-1");
     }
 }

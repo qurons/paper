@@ -48,7 +48,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] P0 Q&A response citations (`/assistant/answers`)
 - [V] P0 Insufficient-evidence behavior (mock abstains + test)
 - [V] P1 Date/amount/party extraction (POST /documents/{id}/extract, grounded + confidence + page ref)
-- [ ] P1 Cross-document Q&A
+- [V] P1 Cross-document Q&A (balanced multi-doc retrieval + citations)
 
 ## Epic F — Privacy / security
 - [V] P0 Consent capture/versioning (grant/revoke endpoints + AI/translation enforcement + tests)
@@ -59,7 +59,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] P1 Export workflow (owner-scoped metadata export)
 
 ## Epic G — Monetization
-- [ ] P1 Usage metering
+- [V] P1 Usage metering (ai_interaction records + /me/usage transparency, FR-014)
 - [V] P1 Entitlement service (server-authoritative, ad-free derivation)
 - [~] P1 Google Play purchase verification (port + mock + flow; real API pending)
 - [~] P1 Restore purchases (endpoint + effective state; store query pending)
@@ -95,7 +95,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] P0 Backend purchase validation and entitlement state machine (verify + effective tier)
 - [ ] P0 Restore, refund, expiry and renewal handling
 - [x] P0 Privacy boundary: no document/AI data in ad targeting (design enforced in config/docs)
-- [ ] P1 Pricing and quota model validated against provider costs
+- [~] P1 Pricing and quota model validated against provider costs (per-tier quota enforced; cost model pending)
 
 ---
 
@@ -150,6 +150,18 @@ consent-required, summary, reminders, translation lifecycle, billing, export/del
   in any log event across ingestion, Q&A and extraction).
 
 **Verification (this session):** `mvn test` → **BUILD SUCCESS, 29/29 green**.
+
+### 2026-12-23 — Session 4: Cross-doc Q&A + usage metering/quota
+- **Cross-document Q&A**: `AssistantService` now retrieves a balanced (round-robin) chunk set across
+  all selected owned documents; `MockLlmProvider` returns one citation per retrieved chunk so
+  multi-document answers show multiple sources.
+- **Usage metering/quota**: `ai_interaction` + `units` column (Flyway V2), `AiInteractionEntity`/repo,
+  `QuotaProperties` (per-tier free/pro/premium), `MeteringService` (enforce AI/day + translation
+  units/month, record calls, usage snapshot). Wired into Assistant/Summary/Extraction/Translation.
+  `GET /me/usage` exposes current-period usage vs. limits (FR-014).
+
+**Verification (this session):** `mvn test` → **BUILD SUCCESS, 31/31 green** (adds cross-doc Q&A and
+quota-exceeded + usage-snapshot tests).
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
