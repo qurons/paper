@@ -24,7 +24,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] P0 Implement `/me`
 - [V] P0 PATCH `/me/preferences` (locale/timezone, IANA + BCP-47 validated)
 - [V] P0 Enforce owner-scoped authorization (repository + service + isolation test)
-- [ ] P0 Logout/session revocation
+- [V] P0 Logout/session revocation (POST /auth/logout + jti denylist + TokenRevocationFilter)
 - [V] P1 Account export/delete (POST /account/export, DELETE /account + deletion jobs)
 
 ## Epic C — Document ingestion
@@ -36,7 +36,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [ ] P1 Resumable upload
 
 ## Epic D — Library and OCR
-- [V] P0 Document list/detail/rename/delete
+- [V] P0 Document list/detail/rename/delete/archive (PATCH /documents/{id}/archive, list ?archived=)
 - [ ] P0 PDF viewer (mobile)
 - [V] P0 OCR adapter and page text (pipeline persists pages+chunks; real engine behind benchmark)
 - [~] P0 Full-text search (title+content ranked, owner-scoped; Postgres GIN FTS pending)
@@ -203,6 +203,16 @@ search ranking + owner-isolation tests).
 
 **Verification (this session):** `mvn test` → **BUILD SUCCESS, 42/42 green** (adds tag CRUD+filter,
 category validation, reprocess clear+requeue, non-reprocessable rejection).
+
+### 2026-12-23 — Session 8: Archive + logout/revocation
+- **Archive (FR-005)**: `document.archived` (Flyway V5), `PATCH /documents/{id}/archive`, list default
+  excludes archived, `?archived=true` shows them; `DocumentDto.archived`.
+- **Logout / session revocation (Epic B P0)**: `revoked_token` denylist (Flyway V5),
+  `TokenRevocationService`, `POST /auth/logout` (revokes the current JWT jti until expiry), and a
+  `TokenRevocationFilter` (after BearerTokenAuthenticationFilter) that rejects revoked tokens with 401.
+
+**Verification (this session):** `mvn test` → **BUILD SUCCESS, 44/44 green** (adds archive visibility
+flow and a token-works-before / rejected-after logout test).
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.

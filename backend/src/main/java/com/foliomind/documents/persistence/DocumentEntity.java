@@ -65,6 +65,9 @@ public class DocumentEntity {
     @Column(name = "category")
     private DocumentCategory category;
 
+    @Column(name = "archived", nullable = false)
+    private boolean archived;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

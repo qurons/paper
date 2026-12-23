@@ -15,6 +15,7 @@ public record DocumentDto(
         String status,
         String category,
         List<String> tags,
+        boolean archived,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -28,6 +29,7 @@ public record DocumentDto(
                 d.getStatus().name(),
                 d.getCategory() == null ? null : d.getCategory().name(),
                 tags == null ? List.of() : tags,
+                d.isArchived(),
                 d.getCreatedAt(),
                 d.getUpdatedAt());
     }

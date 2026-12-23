@@ -1,5 +1,6 @@
 package com.foliomind.shared.config;
 
+import com.foliomind.shared.security.TokenRevocationFilter;
 import com.foliomind.shared.web.CorrelationIdFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -8,19 +9,21 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
  * Spring Security OAuth2/OIDC resource server (docs 03, 13). Stateless; every /api/** route
  * requires a valid bearer token. Ownership is enforced in the service layer on top of
- * authentication. Health/info endpoints stay public for orchestration.
+ * authentication. Revoked (logged-out) tokens are rejected by {@link TokenRevocationFilter}.
  */
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, CorrelationIdFilter correlationIdFilter) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, CorrelationIdFilter correlationIdFilter,
+                                    TokenRevocationFilter tokenRevocationFilter) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
@@ -31,7 +34,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
-                .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(tokenRevocationFilter, BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 }

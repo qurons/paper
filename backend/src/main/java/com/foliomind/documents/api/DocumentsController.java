@@ -56,8 +56,15 @@ public class DocumentsController {
     @GetMapping
     public List<DocumentDto> list(@RequestParam(defaultValue = "50") int limit,
                                   @RequestParam(required = false) String tag,
-                                  @RequestParam(required = false) String category) {
-        return documentService.list(currentUser.requireUserId(), limit, tag, category);
+                                  @RequestParam(required = false) String category,
+                                  @RequestParam(required = false) Boolean archived) {
+        return documentService.list(currentUser.requireUserId(), limit, tag, category, archived);
+    }
+
+    @PatchMapping("/{documentId}/archive")
+    public DocumentDto archive(@PathVariable UUID documentId,
+                               @RequestParam(defaultValue = "true") boolean archived) {
+        return documentService.archive(currentUser.requireUserId(), documentId, archived);
     }
 
     @GetMapping("/{documentId}")

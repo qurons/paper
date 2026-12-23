@@ -85,21 +85,24 @@ public class DocumentService {
     }
 
     @Transactional(readOnly = true)
-    public List<DocumentDto> list(UUID owner, int limit, String tag, String category) {
+    public List<DocumentDto> list(UUID owner, int limit, String tag, String category, Boolean archived) {
         int cap = limit <= 0 ? 50 : Math.min(limit, 200);
+        boolean showArchived = Boolean.TRUE.equals(archived);
         List<DocumentEntity> docs;
         if (tag != null && !tag.isBlank()) {
             docs = tagService.documentIdsForTag(owner, tag).stream()
                     .map(id -> documentRepository.findByIdAndOwnerUserId(id, owner))
                     .filter(java.util.Optional::isPresent)
                     .map(java.util.Optional::get)
-                    .filter(d -> d.getStatus() != DocumentStatus.DELETED)
+                    .filter(d -> d.getStatus() != DocumentStatus.DELETED && d.isArchived() == showArchived)
                     .limit(cap)
                     .toList();
         } else if (category != null && !category.isBlank()) {
-            docs = documentRepository.findByOwnerAndCategory(owner, parseCategory(category), PageRequest.of(0, cap));
+            docs = documentRepository.findByOwnerAndCategory(owner, parseCategory(category), PageRequest.of(0, cap)).stream()
+                    .filter(d -> d.isArchived() == showArchived)
+                    .toList();
         } else {
-            docs = documentRepository.findRecentByOwner(owner, PageRequest.of(0, cap));
+            docs = documentRepository.findVisibleByOwner(owner, showArchived, PageRequest.of(0, cap));
         }
         return docs.stream().map(d -> toDto(owner, d)).toList();
     }
@@ -116,6 +119,13 @@ public class DocumentService {
         if (req.category() != null && !req.category().isBlank()) {
             doc.setCategory(parseCategory(req.category()));
         }
+        return toDto(owner, documentRepository.save(doc));
+    }
+
+    @Transactional
+    public DocumentDto archive(UUID owner, UUID documentId, boolean archived) {
+        DocumentEntity doc = requireOwned(owner, documentId);
+        doc.setArchived(archived);
         return toDto(owner, documentRepository.save(doc));
     }
 
