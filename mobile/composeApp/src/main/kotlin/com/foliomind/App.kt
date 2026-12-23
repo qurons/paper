@@ -2,30 +2,42 @@ package com.foliomind
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.foliomind.core.UiState
+import com.foliomind.core.network.FolioApi
 import com.foliomind.design.FolioTheme
-import com.foliomind.feature.documentdetail.AiAnswer
+import com.foliomind.feature.assistant.AssistantScreen
+import com.foliomind.feature.assistant.AssistantViewModel
 import com.foliomind.feature.documentdetail.DocumentDetailScreen
+import com.foliomind.feature.documentdetail.DocumentDetailViewModel
 import com.foliomind.feature.library.DocumentUiModel
 import com.foliomind.feature.library.LibraryScreen
-import com.foliomind.feature.library.ProcessingStatus
+import com.foliomind.feature.library.LibraryViewModel
 import com.foliomind.onboarding.OnboardingCopy
 import com.foliomind.onboarding.OnboardingStep
 import com.foliomind.onboarding.ui.LanguageSelectorScreen
 import com.foliomind.onboarding.ui.OnboardingScreen
 
+private enum class TopTab { LIBRARY, ASK }
+
 /**
- * Root composable: first-launch (language → onboarding), then the document workspace with a
- * Library → Document detail flow. Bottom navigation (docs 26 §3) is a tracked follow-up; this
- * wires the two requested feature modules.
+ * Root composable: first-launch (language → onboarding), then a bottom-nav shell with Library and
+ * Assistant, plus a Library → Document detail flow. Screens are wired to the backend via [FolioApi].
  */
 @Composable
 fun App() {
@@ -36,7 +48,8 @@ fun App() {
         var entered by remember { mutableStateOf(false) }
 
         if (entered) {
-            Workspace()
+            val api = remember { FolioApi() }
+            Shell(api)
             return@FolioTheme
         }
 
@@ -48,60 +61,90 @@ fun App() {
                 onContinue = { step = OnboardingStep.WELCOME; page = 0 }
             )
             OnboardingStep.PRIVACY -> {
-                val content = OnboardingCopy.forStep(OnboardingStep.PRIVACY)
-                OnboardingScreen(
-                    title = content.title, body = content.body,
-                    page = flow.size, pageCount = flow.size + 1, isLast = true,
-                    onNext = { entered = true }, onSkip = { entered = true }
-                )
+                val c = OnboardingCopy.forStep(OnboardingStep.PRIVACY)
+                OnboardingScreen(c.title, c.body, flow.size, flow.size + 1, true,
+                    onNext = { entered = true }, onSkip = { entered = true })
             }
             else -> {
-                val content = OnboardingCopy.forStep(step)
-                val currentIndex = flow.indexOf(step).coerceAtLeast(0)
-                OnboardingScreen(
-                    title = content.title, body = content.body,
-                    page = currentIndex, pageCount = flow.size + 1, isLast = false,
-                    onNext = { step = flow.getOrNull(currentIndex + 1) ?: OnboardingStep.PRIVACY },
-                    onSkip = { entered = true }
-                )
+                val c = OnboardingCopy.forStep(step)
+                val idx = flow.indexOf(step).coerceAtLeast(0)
+                OnboardingScreen(c.title, c.body, idx, flow.size + 1, false,
+                    onNext = { step = flow.getOrNull(idx + 1) ?: OnboardingStep.PRIVACY },
+                    onSkip = { entered = true })
             }
         }
     }
 }
 
 @Composable
-private fun Workspace() {
-    // Placeholder data until the network layer is wired to the backend API.
-    val documents = remember {
-        listOf(
-            DocumentUiModel("d1", "Car Warranty", "PDF", 3, "Today", ProcessingStatus.READY),
-            DocumentUiModel("d2", "Electricity Bill", "JPG", 1, "Yesterday", ProcessingStatus.NEEDS_REVIEW),
-            DocumentUiModel("d3", "Rental Agreement", "PDF", 8, "Mar 3", ProcessingStatus.PROCESSING)
-        )
-    }
-    var query by remember { mutableStateOf("") }
+private fun Shell(api: FolioApi) {
+    var tab by remember { mutableStateOf(TopTab.LIBRARY) }
     var openDoc by remember { mutableStateOf<DocumentUiModel?>(null) }
+    val libraryVm = remember { LibraryViewModel(api) }
+    val assistantVm = remember { AssistantViewModel(api) }
 
-    val doc = openDoc
-    if (doc == null) {
-        LibraryScreen(
-            documents = documents,
-            query = query,
-            onQueryChange = { query = it },
-            onOpenDocument = { openDoc = it },
-            onScan = {},
-            onImport = {}
-        )
-    } else {
-        DocumentDetailScreen(
-            document = doc,
-            summary = if (doc.status == ProcessingStatus.READY) "Warranty covers the drivetrain for 36 months from purchase." else null,
-            answers = listOf(AiAnswer("Coverage ends 36 months after purchase.", 2)),
-            onBack = { openDoc = null },
-            onSummarize = {},
-            onAsk = {},
-            onTranslate = {},
-            onExport = {}
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(selected = tab == TopTab.LIBRARY, onClick = { tab = TopTab.LIBRARY },
+                    icon = { Text("Docs") }, label = { Text("Documents") })
+                NavigationBarItem(selected = tab == TopTab.ASK, onClick = { tab = TopTab.ASK },
+                    icon = { Text("AI") }, label = { Text("Ask") })
+            }
+        }
+    ) { padding ->
+        val doc = openDoc
+        when {
+            doc != null -> DocumentDetailRoute(api, doc, onBack = { openDoc = null },
+                modifier = Modifier.padding(padding))
+            tab == TopTab.LIBRARY -> LibraryRoute(libraryVm, onOpen = { openDoc = it },
+                modifier = Modifier.padding(padding))
+            else -> AssistantRoute(assistantVm, libraryVm, modifier = Modifier.padding(padding))
+        }
+    }
+}
+
+@Composable
+private fun LibraryRoute(vm: LibraryViewModel, onOpen: (DocumentUiModel) -> Unit, modifier: Modifier = Modifier) {
+    val state by vm.state.collectAsState()
+    val query by vm.query.collectAsState()
+    when (val s = state) {
+        UiState.Loading -> Centered { CircularProgressIndicator() }
+        is UiState.Error -> Centered {
+            Text("Couldn't load documents")
+            TextButton(onClick = vm::refresh) { Text("Retry") }
+        }
+        is UiState.Success -> LibraryScreen(
+            documents = s.data, query = query, onQueryChange = vm::setQuery,
+            onOpenDocument = onOpen, onScan = {}, onImport = vm::refresh, modifier = modifier
         )
     }
+}
+
+@Composable
+private fun DocumentDetailRoute(api: FolioApi, doc: DocumentUiModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val vm = remember(doc.id) { DocumentDetailViewModel(api, doc.id) }
+    val summary by vm.summary.collectAsState()
+    val answers by vm.answers.collectAsState()
+    DocumentDetailScreen(
+        document = doc, summary = summary, answers = answers, onBack = onBack,
+        onSummarize = vm::summarize, onAsk = {}, onTranslate = {}, onExport = {}, modifier = modifier
+    )
+}
+
+@Composable
+private fun AssistantRoute(assistantVm: AssistantViewModel, libraryVm: LibraryViewModel, modifier: Modifier = Modifier) {
+    val turns by assistantVm.turns.collectAsState()
+    val busy by assistantVm.busy.collectAsState()
+    var input by remember { mutableStateOf("") }
+    val docIds = (libraryVm.state.value as? UiState.Success)?.data?.map { it.id } ?: emptyList()
+    AssistantScreen(
+        turns = turns, input = input, busy = busy, onInputChange = { input = it },
+        onSend = { assistantVm.ask(docIds, input); input = "" }, modifier = modifier
+    )
+}
+
+@Composable
+private fun Centered(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
 }

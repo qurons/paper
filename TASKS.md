@@ -17,6 +17,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [x] P0 CI, formatting, tests, dependency scanning → backend CI + OpenAPI contract step; mobile CI + dep-scan pending
 - [V] P0 OpenAPI contract (springdoc /v3/api-docs + bearer scheme; OpenApiContractTest fails on route removal)
 - [V] Mobile: Android debug build runs (`gradlew :composeApp:assembleDebug` → APK); library + document-detail screens (docs 26 §4.6-4.7)
+- [V] Mobile: Ktor HTTP client + `FolioApi` repository; Library/Detail/Assistant screens wired to `/api/v1` (list, summarize, ask w/ citations)
 - [ ] Mobile: KMP shared modules + iOS targets (deferred — needs macOS host / pinned CM version matrix)
 - [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
 - [x] P0 Environment/secrets strategy (`.env.example`, env-driven config, secrets out of source)
@@ -234,6 +235,20 @@ flow and a token-works-before / rejected-after logout test).
   android-35 and iOS/KMP targets can't build on Windows. AGP 9.x bundles Kotlin (no separate kotlin plugin).
 - **Verified:** `gradlew :composeApp:assembleDebug` → **BUILD SUCCESSFUL**, APK
   `composeApp/build/outputs/apk/debug/composeApp-debug.apk` (~9.3 MB). Backend `mvn test` still 45/45.
+
+### 2026-12-23 — Session 11: Mobile network layer (Ktor) + repository
+- Added Ktor 2.3.12 (OkHttp engine) + kotlinx-serialization + coroutines deps and the Kotlin
+  serialization plugin.
+- `core/network`: `ApiModels` (@Serializable DTOs mirroring /api/v1) and `FolioApi` (Ktor client,
+  bearer token provider, suspend `listDocuments/getDocument/createUploadIntent/ask/summarize`).
+- ViewModels (StateFlow + `UiState`): `LibraryViewModel`, `DocumentDetailViewModel` (summarize/ask),
+  `AssistantViewModel` (library-wide Q&A with page citations).
+- New `AssistantScreen`; `App.kt` now a bottom-nav shell (Documents / Ask) with loading/error states
+  and a real Library → Document detail flow backed by the API.
+- Fixed Ktor call typing by using the `HttpResponse.body()` reified pattern.
+
+**Verification (this session):** `gradlew :composeApp:assembleDebug` → **BUILD SUCCESSFUL**, APK
+~11 MB. Backend `mvn test` → **45/45 green**.
 
 ## Next up (recommended order)
 1. Wire a real OIDC provider and enable `/me` claims; add logout/revocation.
