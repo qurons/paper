@@ -17,7 +17,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +37,8 @@ import com.foliomind.feature.import.ImportViewModel
 import com.foliomind.feature.library.DocumentUiModel
 import com.foliomind.feature.library.LibraryScreen
 import com.foliomind.feature.library.LibraryViewModel
+import com.foliomind.feature.subscription.PaywallScreen
+import com.foliomind.feature.subscription.SubscriptionViewModel
 import com.foliomind.feature.settings.SettingsScreen
 import com.foliomind.feature.settings.SettingsViewModel
 import com.foliomind.feature.translation.TranslationScreen
@@ -60,7 +64,7 @@ fun App() {
 
         if (entered) {
             val api = remember { KtorFolioApi() }
-            Shell(api)
+            Shell(api, onLogout = { entered = false })
             return@FolioTheme
         }
 
@@ -88,10 +92,12 @@ fun App() {
 }
 
 @Composable
-private fun Shell(api: FolioApi) {
+private fun Shell(api: FolioApi, onLogout: () -> Unit) {
     var tab by remember { mutableStateOf(TopTab.LIBRARY) }
     var openDoc by remember { mutableStateOf<DocumentUiModel?>(null) }
     var translatingDoc by remember { mutableStateOf<DocumentUiModel?>(null) }
+    var showPaywall by remember { mutableStateOf(false) }
+    val ioScope = rememberCoroutineScope()
     val libraryVm = remember { LibraryViewModel(api) }
     val assistantVm = remember { AssistantViewModel(api) }
     val importVm = remember { ImportViewModel(api) }
@@ -125,6 +131,7 @@ private fun Shell(api: FolioApi) {
     ) { padding ->
         val doc = openDoc
         when {
+            showPaywall -> PaywallRoute(api, onBack = { showPaywall = false }, modifier = Modifier.padding(padding))
             translatingDoc != null -> TranslationRoute(api, translatingDoc!!.id,
                 onBack = { translatingDoc = null }, modifier = Modifier.padding(padding))
             doc != null -> DocumentDetailRoute(api, doc, onBack = { openDoc = null },
@@ -133,7 +140,10 @@ private fun Shell(api: FolioApi) {
                 onPick = { picker.launch("*/*") },
                 onDone = { importVm.reset(); libraryVm.refresh(); tab = TopTab.LIBRARY },
                 modifier = Modifier.padding(padding))
-            tab == TopTab.PROFILE -> SettingsRoute(settingsVm, modifier = Modifier.padding(padding))
+            tab == TopTab.PROFILE -> SettingsRoute(settingsVm,
+                onManageSubscription = { showPaywall = true },
+                onLogout = { ioScope.launch { runCatching { api.logout() }; onLogout() } },
+                modifier = Modifier.padding(padding))
             tab == TopTab.LIBRARY -> LibraryRoute(libraryVm, onOpen = { openDoc = it },
                 onImport = { tab = TopTab.IMPORT }, modifier = Modifier.padding(padding))
             else -> AssistantRoute(assistantVm, libraryVm, modifier = Modifier.padding(padding))
@@ -165,12 +175,24 @@ private fun ImportRoute(vm: ImportViewModel, onPick: () -> Unit, onDone: () -> U
 }
 
 @Composable
-private fun SettingsRoute(vm: SettingsViewModel, modifier: Modifier = Modifier) {
+private fun SettingsRoute(vm: SettingsViewModel, onManageSubscription: () -> Unit, onLogout: () -> Unit, modifier: Modifier = Modifier) {
     val state by vm.state.collectAsState()
     SettingsScreen(
         consent = state.consent, usage = state.usage, error = state.error,
         onAiConsent = vm::setAiConsent, onTranslationConsent = vm::setTranslationConsent,
-        modifier = modifier
+        onManageSubscription = onManageSubscription, onLogout = onLogout, modifier = modifier
+    )
+}
+
+@Composable
+private fun PaywallRoute(api: FolioApi, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val vm = remember { SubscriptionViewModel(api) }
+    val entitlement by vm.entitlement.collectAsState()
+    val busy by vm.busy.collectAsState()
+    val error by vm.error.collectAsState()
+    PaywallScreen(
+        entitlement = entitlement, busy = busy, error = error,
+        onPurchase = vm::purchase, onRestore = vm::restore, onBack = onBack, modifier = modifier
     )
 }
 

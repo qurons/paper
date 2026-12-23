@@ -35,6 +35,10 @@ interface FolioApi {
     suspend fun getTranslationPages(jobId: String): List<TranslationPageDto>
     suspend fun correctSegment(jobId: String, segmentId: String, translatedText: String): TranslationJobDto
     suspend fun finalizeTranslation(jobId: String): TranslationJobDto
+    suspend fun getEntitlements(): EntitlementDto
+    suspend fun verifyPurchase(productId: String, purchaseToken: String): EntitlementDto
+    suspend fun restore(platform: String = "google"): EntitlementDto
+    suspend fun logout()
     fun close()
 }
 
@@ -146,6 +150,26 @@ class KtorFolioApi(
             contentType(ContentType.Application.Json)
             header("Authorization", authHeader())
         }.body()
+
+    override suspend fun getEntitlements(): EntitlementDto =
+        client.get(auth("/billing/entitlements")) { header("Authorization", authHeader()) }.body()
+
+    override suspend fun verifyPurchase(productId: String, purchaseToken: String): EntitlementDto =
+        client.post(auth("/billing/google-play/verify")) {
+            contentType(ContentType.Application.Json)
+            header("Authorization", authHeader())
+            setBody(VerifyPurchaseRequest(productId, purchaseToken))
+        }.body()
+
+    override suspend fun restore(platform: String): EntitlementDto =
+        client.post(auth("/billing/restore")) {
+            parameter("platform", platform)
+            header("Authorization", authHeader())
+        }.body()
+
+    override suspend fun logout() {
+        client.post(auth("/auth/logout")) { header("Authorization", authHeader()) }
+    }
 
     override fun close() = client.close()
 

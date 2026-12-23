@@ -121,3 +121,14 @@ data class TranslationPageDto(
 
 @Serializable
 data class SegmentCorrectionRequest(val translatedText: String)
+
+@Serializable
+data class EntitlementDto(
+    val tier: String = "FREE",
+    val adFree: Boolean = false,
+    val status: String? = null,
+    val validUntil: String? = null
+)
+
+@Serializable
+data class VerifyPurchaseRequest(val productId: String, val purchaseToken: String)

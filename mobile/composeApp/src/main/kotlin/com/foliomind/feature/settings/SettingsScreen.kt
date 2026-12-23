@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +32,8 @@ fun SettingsScreen(
     error: String?,
     onAiConsent: (Boolean) -> Unit,
     onTranslationConsent: (Boolean) -> Unit,
+    onManageSubscription: () -> Unit,
+    onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -69,6 +73,12 @@ fun SettingsScreen(
 
         error?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = FolioColors.Error)
+        }
+
+        SectionCard("Account") {
+            Button(onClick = onManageSubscription, modifier = Modifier.fillMaxWidth()) { Text("Manage subscription") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Log out") }
         }
 
         Text(

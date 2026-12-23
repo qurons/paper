@@ -4,6 +4,7 @@ import com.foliomind.core.network.AskRequest
 import com.foliomind.core.network.AskResponse
 import com.foliomind.core.network.ConsentStatus
 import com.foliomind.core.network.DocumentDto
+import com.foliomind.core.network.EntitlementDto
 import com.foliomind.core.network.FolioApi
 import com.foliomind.core.network.SummaryResponse
 import com.foliomind.core.network.TranslationJobDto
@@ -101,6 +102,22 @@ open class FakeFolioApi(
         finalizedJobId = jobId
         return defaultJob.copy(status = "COMPLETED")
     }
+
+    var entitlement = EntitlementDto(tier = "FREE", adFree = false)
+    var verifyFor: Pair<String, String>? = null
+    var loggedOut = false
+
+    override suspend fun getEntitlements(): EntitlementDto = entitlement
+
+    override suspend fun verifyPurchase(productId: String, purchaseToken: String): EntitlementDto {
+        verifyFor = productId to purchaseToken
+        entitlement = entitlement.copy(tier = "PRO", adFree = true, status = "ACTIVE")
+        return entitlement
+    }
+
+    override suspend fun restore(platform: String): EntitlementDto = entitlement
+
+    override suspend fun logout() { loggedOut = true }
 
     override fun close() {}
 }
