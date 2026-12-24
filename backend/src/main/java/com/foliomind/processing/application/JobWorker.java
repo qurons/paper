@@ -54,7 +54,9 @@ public class JobWorker {
 
   @Scheduled(fixedDelayString = "${foliomind.worker.poll-interval-ms:5000}")
   public void poll() {
-    List<ProcessingJobEntity> jobs = claimService.claim(atomicClaim, Instant.now());
+    Instant now = Instant.now();
+    claimService.reclaimExpired(now, maxAttempts);
+    List<ProcessingJobEntity> jobs = claimService.claim(atomicClaim, now);
     for (ProcessingJobEntity job : jobs) {
       try {
         dispatch(job);

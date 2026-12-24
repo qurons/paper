@@ -32,6 +32,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [~] P1 Tracing and metrics baseline (Actuator health/metrics live; tracing pending)
 - [V] Worker + outbox: `JobWorker` (configurable max-attempts/backoff, dead-letter) and `OutboxPublisher` verified end-to-end (happy path, retry→DEAD_LETTERED, outbox publish)
 - [V] Atomic job claim: `JobClaimService` uses `SELECT … FOR UPDATE SKIP LOCKED` (Postgres, `foliomind.worker.atomic-claim=true`); `WorkerConcurrencyPostgresTest` proves concurrent workers claim disjoint jobs (no double-processing)
+- [V] Expired-lease reclaim: `JobClaimService.reclaimExpired` requeues crashed-worker jobs (or dead-letters at max attempts); `JobClaimReclaimTest` covers both paths
 - [V] Real-time processing status: `GET /documents/{id}/processing` (snapshot) + `GET /documents/{id}/processing/stream` (SSE) — tested
 
 ## Epic B — Identity
@@ -433,6 +434,14 @@ is private in 0.11.1 → used `performAuthorizationRequest` + PendingIntent.)
 
 **Verification (this session):** default `mvn test` → **55 run / 0 failures / 3 skipped**; with
 `-Dfoliomind.postgres.it=true` the concurrency test → **1/1 green** on the running Postgres (5433).
+
+### 2026-12-23 — Session 27: Expired-lease reclaim
+- `JobClaimService.reclaimExpired(now, maxAttempts)`: RUNNING jobs whose `lockedUntil` passed (crashed
+  worker) are requeued to PENDING (attempts preserved) or, at/over the attempt budget, DEAD_LETTERED
+  (`LEASE_EXPIRED_MAX`). `JobWorker.poll()` reclaims before claiming, so stuck jobs recover.
+- `JobClaimReclaimTest`: under-budget → PENDING (`LEASE_EXPIRED`, attempts kept); at-budget → DEAD_LETTERED.
+
+**Verification (this session):** `mvn test` → **57 run / 0 failures / 3 skipped**; `spotless:apply` clean.
 
 ## Next up (recommended order)
 Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,

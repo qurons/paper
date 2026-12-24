@@ -42,4 +42,27 @@ public class JobClaimService {
     jobRepository.saveAll(jobs);
     return jobs;
   }
+
+  /**
+   * Reclaims jobs whose lease expired (a worker crashed mid-processing). Jobs under the attempt
+   * budget are requeued to PENDING; those at/over the limit are dead-lettered. Returns the
+   * reclaimed count.
+   */
+  @Transactional
+  public int reclaimExpired(Instant now, int maxAttempts) {
+    List<ProcessingJobEntity> expired = jobRepository.findExpiredLeases(now);
+    for (ProcessingJobEntity job : expired) {
+      if (job.getAttempts() >= maxAttempts) {
+        job.setStatus(JobStatus.DEAD_LETTERED);
+        job.setLastErrorCode("LEASE_EXPIRED_MAX");
+      } else {
+        job.setStatus(JobStatus.PENDING);
+        job.setAvailableAt(now);
+        job.setLastErrorCode("LEASE_EXPIRED");
+      }
+      job.setLockedUntil(null);
+    }
+    jobRepository.saveAll(expired);
+    return expired.size();
+  }
 }
