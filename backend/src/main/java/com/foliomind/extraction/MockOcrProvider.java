@@ -2,13 +2,16 @@ package com.foliomind.extraction;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
  * Deterministic mock OCR adapter for local development and tests (ADR-005). Replace with a real
- * engine behind the same port once benchmarked. Never fabricates high-confidence text.
+ * engine behind the same port once benchmarked. Never fabricates high-confidence text. Active when
+ * {@code foliomind.ai.provider=mock} or unset.
  */
 @Component
+@ConditionalOnProperty(name = "foliomind.ai.provider", havingValue = "mock", matchIfMissing = true)
 public class MockOcrProvider implements OcrProviderPort {
 
   @Override

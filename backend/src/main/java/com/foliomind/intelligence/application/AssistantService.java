@@ -78,12 +78,32 @@ public class AssistantService {
         estimateTokens(answer.answer()),
         1);
 
+    // Ground citations from the retrieved chunks when the provider returns none (e.g. Gemini).
+    List<LlmProviderPort.Evidence> evidence = answer.evidence();
+    if (evidence == null || evidence.isEmpty()) {
+      evidence =
+          context.stream()
+              .map(
+                  c ->
+                      new LlmProviderPort.Evidence(
+                          c.getDocumentId().toString(),
+                          c.getPageNumber(),
+                          c.getId().toString(),
+                          excerpt(c.getContent())))
+              .toList();
+    }
+
     return new AskResponse(
         UUID.randomUUID().toString(),
         answer.answer(),
-        answer.evidence(),
+        evidence,
         answer.insufficientEvidence(),
         answer.limitations());
+  }
+
+  private static String excerpt(String content) {
+    if (content == null) return "";
+    return content.length() <= 200 ? content : content.substring(0, 200);
   }
 
   /**

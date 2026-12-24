@@ -62,7 +62,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] P1 Reprocess (POST /documents/{id}/reprocess: clears prior pages/chunks/entities, re-queues)
 
 ## Epic E — AI
-- [V] P0 LLM provider abstraction (port + mock)
+- [V] P0 LLM provider abstraction (port + mock; **Google Gemini adapter** via `foliomind.ai.provider=google`)
 - [V] P0 Summary endpoint (POST /documents/{id}/summaries, grounded, consent-gated)
 - [V] P0 RAG retrieval (chunk retrieval + bounded context; pgvector embeddings indexed + cosine search via `EmbeddingIndexService`/`SemanticSearchService`)
 - [V] P0 Q&A response citations (`/assistant/answers`)
@@ -462,6 +462,19 @@ is private in 0.11.1 → used `performAuthorizationRequest` + PendingIntent.)
   next run. Added `OutboxEventRepository.findByAggregateId` for per-event assertions.
 
 **Verification (this session):** `mvn test` → **58 run / 0 failures / 3 skipped**; `spotless:apply` clean.
+
+### 2026-12-23 — Session 30: Real Google AI adapters + .env + setup guide
+- `foliomind.ai.provider` selects **mock** (default, no keys) vs **google**:
+  `GeminiLlmProvider` (generateContent), `GoogleVisionOcrProvider` (TEXT_DETECTION on stored bytes),
+  `GoogleTranslationProvider` (Cloud Translation v2) via `RestClient`; mock adapters are now
+  `@ConditionalOnProperty(...=mock, matchIfMissing)`. Verified context boots with `provider=google`.
+- `AssistantService` now grounds citations from retrieved chunks when the provider returns none.
+- `.env` + `.env.example` (Google keys, MinIO/R2 S3, Keycloak, Firebase). `docs/SETUP.md`: Gemini/Vision/
+  Translation, **Cloudflare R2** step-by-step, MinIO, physical-device Keycloak hostname, Firebase.
+- `GoogleProviderParsingTest` (4) covers parseGeminiText/parseTranslation/parseVision without network.
+
+**Verification (this session):** default `mvn test` → **62 run / 0 failures / 3 skipped**; also boots with
+`-Dfoliomind.ai.provider=google`; `spotless:apply` clean.
 
 ## Next up (recommended order)
 Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,

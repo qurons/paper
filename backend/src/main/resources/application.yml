@@ -99,6 +99,14 @@ foliomind:
   outbox:
     enabled: ${OUTBOX_ENABLED:false}
     poll-interval-ms: 5000
+  ai:
+    # provider: mock (default, no keys) | google (Gemini + Cloud Vision + Cloud Translation)
+    provider: ${AI_PROVIDER:mock}
+    api-key: ${GOOGLE_API_KEY:}
+    gemini-model: ${GEMINI_MODEL:gemini-1.5-flash}
+    gemini-endpoint: ${GEMINI_ENDPOINT:https://generativelanguage.googleapis.com}
+    vision-endpoint: ${VISION_ENDPOINT:https://vision.googleapis.com}
+    translate-endpoint: ${TRANSLATE_ENDPOINT:https://translation.googleapis.com}
 
 logging:
   pattern:

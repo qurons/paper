@@ -1,14 +1,16 @@
 package com.foliomind.intelligence;
 
 import java.util.List;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
  * Mock LLM adapter (ADR-005). Demonstrates the abstain behaviour required by the PRD: when no
- * context is provided it returns insufficientEvidence=true rather than inventing an answer. Real
- * providers plug in behind the same port.
+ * context is provided it returns insufficientEvidence=true rather than inventing an answer. Active
+ * when {@code foliomind.ai.provider=mock} or unset.
  */
 @Component
+@ConditionalOnProperty(name = "foliomind.ai.provider", havingValue = "mock", matchIfMissing = true)
 public class MockLlmProvider implements LlmProviderPort {
 
   @Override
