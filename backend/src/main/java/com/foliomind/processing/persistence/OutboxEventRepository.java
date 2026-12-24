@@ -9,4 +9,6 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEventEntity, 
 
   @Query("select e from OutboxEventEntity e where e.publishedAt is null order by e.occurredAt asc")
   List<OutboxEventEntity> findUnpublished();
+
+  List<OutboxEventEntity> findByAggregateId(UUID aggregateId);
 }

@@ -34,6 +34,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] Worker + outbox: `JobWorker` (configurable max-attempts/backoff, dead-letter) and `OutboxPublisher` verified end-to-end (happy path, retry→DEAD_LETTERED, outbox publish)
 - [V] Atomic job claim: `JobClaimService` uses `SELECT … FOR UPDATE SKIP LOCKED` (Postgres, `foliomind.worker.atomic-claim=true`); `WorkerConcurrencyPostgresTest` proves concurrent workers claim disjoint jobs (no double-processing)
 - [V] Expired-lease reclaim: `JobClaimService.reclaimExpired` requeues crashed-worker jobs (or dead-letters at max attempts); `JobClaimReclaimTest` covers both paths
+- [V] Outbox delivery idempotency: `OutboxDeliveryTest` — already-published events are not re-published; newly appended events are picked up on the next publish
 - [V] Real-time processing status: `GET /documents/{id}/processing` (snapshot) + `GET /documents/{id}/processing/stream` (SSE) — tested
 
 ## Epic B — Identity
@@ -454,6 +455,13 @@ is private in 0.11.1 → used `performAuthorizationRequest` + PendingIntent.)
 
 **Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL** (APK ~12.6 MB);
 `:composeApp:testDebugUnitTest` → **29/29 green**; backend `mvn test` → **57 run / 3 skipped**; spotless clean.
+
+### 2026-12-23 — Session 29: Outbox delivery idempotency test
+- `OutboxDeliveryTest`: verifies `OutboxService.publishPending` is idempotent — an event's `publishedAt`
+  is not changed by a second publish (no re-delivery), and a newly appended event is published on the
+  next run. Added `OutboxEventRepository.findByAggregateId` for per-event assertions.
+
+**Verification (this session):** `mvn test` → **58 run / 0 failures / 3 skipped**; `spotless:apply` clean.
 
 ## Next up (recommended order)
 Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,
