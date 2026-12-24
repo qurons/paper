@@ -26,6 +26,7 @@ import com.foliomind.design.FolioColors
 @Composable
 fun ImportScreen(
     state: ImportState,
+    progressPercent: Int? = null,
     onPickFile: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier
@@ -52,6 +53,10 @@ fun ImportScreen(
             is ImportState.Success -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Imported. Processing started.", style = MaterialTheme.typography.titleMedium,
                     color = FolioColors.Success)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    if (progressPercent != null && progressPercent < 100) "Processing… $progressPercent%" else "Ready to view",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = onDone) { Text("Back to Documents") }
             }

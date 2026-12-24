@@ -33,7 +33,19 @@ class DocumentDetailViewModel(
     private val _tags = MutableStateFlow<List<TagDto>>(emptyList())
     val tags: StateFlow<List<TagDto>> = _tags.asStateFlow()
 
-    init { loadTags() }
+    private val _processing = MutableStateFlow<com.foliomind.core.network.ProcessingStatusDto?>(null)
+    val processing: StateFlow<com.foliomind.core.network.ProcessingStatusDto?> = _processing.asStateFlow()
+
+    init {
+        loadTags()
+        streamProcessing()
+    }
+
+    private fun streamProcessing() {
+        scope.launch {
+            api.streamProcessing(documentId) { _processing.value = it }
+        }
+    }
 
     fun loadTags() {
         scope.launch {

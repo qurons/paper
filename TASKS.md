@@ -25,6 +25,7 @@ Living backlog mapped to the v0.3 documentation pack (`21-TASK-BACKLOG.md`, `20-
 - [V] Mobile: subscription/paywall (`/billing/*` + restore) and logout UI via `SubscriptionViewModel`/`PaywallScreen` (unit-tested)
 - [V] Mobile: Search screen (`/search`, ranked hits) and Reminders/Activity screen (list/create/complete/delete) via ViewModels (unit-tested)
 - [V] Mobile: account export/delete (`/account/export`, DELETE `/account`) + document tags UI (add/remove chips) — unit-tested
+- [V] Mobile: live processing progress — `FolioApi.streamProcessing` (Ktor SSE, manual `data:` parsing) wired into Import + Document detail UI (unit-tested via fake)
 - [V] Mobile: AppAuth OIDC login against the Keycloak realm (auth-code + PKCE); FolioApi sends the real bearer token
 - [ ] Mobile: KMP shared modules + iOS targets (deferred — needs macOS host / pinned CM version matrix)
 - [V] P0 Local Docker Compose: PostgreSQL, MinIO (+ bucket init); API container pending
@@ -442,6 +443,17 @@ is private in 0.11.1 → used `performAuthorizationRequest` + PendingIntent.)
 - `JobClaimReclaimTest`: under-budget → PENDING (`LEASE_EXPIRED`, attempts kept); at-budget → DEAD_LETTERED.
 
 **Verification (this session):** `mvn test` → **57 run / 0 failures / 3 skipped**; `spotless:apply` clean.
+
+### 2026-12-23 — Session 28: Mobile live processing progress (SSE)
+- `FolioApi.streamProcessing(documentId, onStatus)` — consumes the backend SSE `/documents/{id}/processing/stream`
+  via Ktor `prepareGet` + `bodyAsChannel`/`readUTF8Line` parsing `data:` lines into `ProcessingStatusDto`
+  (Ktor 2.3 typed SSE plugin was unavailable → manual line parsing).
+- `ImportViewModel` streams progress after upload (percent/status/done) → `ImportScreen` shows "Processing… X%";
+  `DocumentDetailViewModel` streams on open → `DocumentDetailScreen` Overview shows live status.
+- Tests: import streams READY/100 after success; detail streams status on open.
+
+**Verification (this session):** `gradlew :composeApp:assembleDebug` **BUILD SUCCESSFUL** (APK ~12.6 MB);
+`:composeApp:testDebugUnitTest` → **29/29 green**; backend `mvn test` → **57 run / 3 skipped**; spotless clean.
 
 ## Next up (recommended order)
 Done since the original plan: worker loop + outbox, summary/Q&A/cross-doc, structured extraction,

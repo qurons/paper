@@ -5,6 +5,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,5 +35,21 @@ class ImportViewModelTest {
         vm.import("empty.pdf", "application/pdf", ByteArray(0))
         advanceUntilIdle()
         assertTrue(vm.state.value is ImportState.Error)
+    }
+
+    @Test
+    fun streamsProcessingProgressAfterImport() = runTest {
+        val api = FakeFolioApi()
+        val vm = ImportViewModel(api, this)
+        vm.import("scan.pdf", "application/pdf", ByteArray(512))
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value is ImportState.Success)
+        assertEquals("new-doc", api.streamRequestedFor)
+        val p = vm.progress.value
+        assertNotNull(p)
+        assertEquals(100, p?.percent)
+        assertEquals("READY", p?.status)
+        assertTrue(p?.done == true)
     }
 }

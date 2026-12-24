@@ -54,4 +54,15 @@ class DocumentDetailViewModelTest {
         advanceUntilIdle()
         assertTrue(vm.tags.value.none { it.id == id })
     }
+
+    @Test
+    fun streamsProcessingStatusOnOpen() = runTest {
+        val api = FakeFolioApi()
+        val vm = DocumentDetailViewModel(api, "d1", this)
+        advanceUntilIdle()
+
+        assertEquals("d1", api.streamRequestedFor)
+        assertEquals("READY", vm.processing.value?.status)
+        assertEquals(100, vm.processing.value?.progress)
+    }
 }

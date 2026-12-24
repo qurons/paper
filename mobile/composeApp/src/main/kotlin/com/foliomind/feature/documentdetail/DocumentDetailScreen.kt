@@ -44,6 +44,7 @@ fun DocumentDetailScreen(
     summary: String?,
     answers: List<AiAnswer>,
     tags: List<com.foliomind.core.network.TagDto> = emptyList(),
+    processing: com.foliomind.core.network.ProcessingStatusDto? = null,
     onBack: () -> Unit,
     onSummarize: () -> Unit,
     onAsk: () -> Unit,
@@ -93,7 +94,7 @@ fun DocumentDetailScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             when (tab) {
-                DetailTab.OVERVIEW -> Overview(document, summary)
+                DetailTab.OVERVIEW -> Overview(document, summary, processing)
                 DetailTab.PAGES -> Pages(document)
                 DetailTab.AI_INSIGHTS -> AiInsights(answers)
                 DetailTab.ACTIVITY -> Activity(document)
@@ -128,9 +129,13 @@ private fun ActionButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Overview(doc: DocumentUiModel, summary: String?) {
+private fun Overview(doc: DocumentUiModel, summary: String?, processing: com.foliomind.core.network.ProcessingStatusDto?) {
     Text("Overview", style = MaterialTheme.typography.titleMedium)
     Text("Type: ${doc.fileType}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (processing != null && !processing.terminal) {
+        Text("Processing… ${processing.progress}% (${processing.status})",
+            style = MaterialTheme.typography.bodyMedium, color = FolioColors.Info)
+    }
     if (summary.isNullOrBlank()) {
         Text("No summary yet. Tap Summarize to generate one grounded in this document.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

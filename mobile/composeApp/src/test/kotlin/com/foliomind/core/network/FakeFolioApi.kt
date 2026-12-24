@@ -8,6 +8,8 @@ import com.foliomind.core.network.CreateReminderRequest
 import com.foliomind.core.network.DocumentDto
 import com.foliomind.core.network.EntitlementDto
 import com.foliomind.core.network.FolioApi
+import com.foliomind.core.network.PageStatusDto
+import com.foliomind.core.network.ProcessingStatusDto
 import com.foliomind.core.network.ReminderDto
 import com.foliomind.core.network.SearchHitDto
 import com.foliomind.core.network.SummaryResponse
@@ -180,6 +182,17 @@ open class FakeFolioApi(
 
     override suspend fun removeTag(documentId: String, tagId: String) {
         tags.removeAll { it.id == tagId }
+    }
+
+    var processingStatus = ProcessingStatusDto(
+        documentId = "d", status = "READY", progress = 100, terminal = true,
+        pages = listOf(PageStatusDto(1, "READY", 0.9))
+    )
+    var streamRequestedFor: String? = null
+
+    override suspend fun streamProcessing(documentId: String, onStatus: (ProcessingStatusDto) -> Unit) {
+        streamRequestedFor = documentId
+        onStatus(processingStatus)
     }
 
     override fun close() {}

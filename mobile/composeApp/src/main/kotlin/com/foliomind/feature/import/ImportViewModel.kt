@@ -17,9 +17,12 @@ sealed class ImportState {
     data class Error(val message: String) : ImportState()
 }
 
+/** Live processing progress streamed from the backend SSE endpoint. */
+data class ImportProgress(val percent: Int, val status: String, val done: Boolean)
+
 /**
  * Import flow (docs 03 §6, 10 §2): create upload intent → PUT bytes to the short-lived presigned
- * URL → mark upload complete (queues OCR). The original file is uploaded immutably.
+ * URL → mark upload complete (queues OCR) → stream processing progress via SSE.
  */
 class ImportViewModel(
     private val api: FolioApi,
@@ -28,6 +31,9 @@ class ImportViewModel(
     private val _state = MutableStateFlow<ImportState>(ImportState.Idle)
     val state: StateFlow<ImportState> = _state.asStateFlow()
 
+    private val _progress = MutableStateFlow<ImportProgress?>(null)
+    val progress: StateFlow<ImportProgress?> = _progress.asStateFlow()
+
     fun import(fileName: String, contentType: String, bytes: ByteArray) {
         if (fileName.isBlank() || bytes.isEmpty()) {
             _state.value = ImportState.Error("No file selected")
@@ -35,16 +41,27 @@ class ImportViewModel(
         }
         scope.launch {
             _state.value = ImportState.Uploading(fileName)
+            _progress.value = null
             runCatching {
                 val intent = api.createUploadIntent(
                     UploadIntentRequest(fileName, contentType, bytes.size.toLong(), null)
                 )
                 api.putBytes(intent.uploadUrl, bytes, contentType)
                 api.markUploadComplete(intent.documentId).id
-            }.onSuccess { _state.value = ImportState.Success(it) }
-                .onFailure { _state.value = ImportState.Error(it.message ?: "Upload failed") }
+            }.onSuccess {
+                _state.value = ImportState.Success(it)
+                streamProgress(it)
+            }.onFailure { _state.value = ImportState.Error(it.message ?: "Upload failed") }
         }
     }
 
-    fun reset() { _state.value = ImportState.Idle }
+    private fun streamProgress(documentId: String) {
+        scope.launch {
+            api.streamProcessing(documentId) { dto ->
+                _progress.value = ImportProgress(dto.progress, dto.status, dto.terminal)
+            }
+        }
+    }
+
+    fun reset() { _state.value = ImportState.Idle; _progress.value = null }
 }

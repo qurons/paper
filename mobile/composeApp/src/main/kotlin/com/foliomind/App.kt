@@ -216,7 +216,8 @@ private fun RemindersRoute(vm: RemindersViewModel, modifier: Modifier = Modifier
 @Composable
 private fun ImportRoute(vm: ImportViewModel, onPick: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
     val state by vm.state.collectAsState()
-    ImportScreen(state = state, onPickFile = onPick, onDone = onDone, modifier = modifier)
+    val progress by vm.progress.collectAsState()
+    ImportScreen(state = state, progressPercent = progress?.percent, onPickFile = onPick, onDone = onDone, modifier = modifier)
 }
 
 @Composable
@@ -225,8 +226,10 @@ private fun DocumentDetailRoute(api: FolioApi, doc: DocumentUiModel, onBack: () 
     val summary by vm.summary.collectAsState()
     val answers by vm.answers.collectAsState()
     val tags by vm.tags.collectAsState()
+    val processing by vm.processing.collectAsState()
     DocumentDetailScreen(
-        document = doc, summary = summary, answers = answers, tags = tags, onBack = onBack,
+        document = doc, summary = summary, answers = answers, tags = tags, processing = processing,
+        onBack = onBack,
         onSummarize = vm::summarize, onAsk = {}, onTranslate = onTranslate, onExport = {},
         onAddTag = vm::addTag, onRemoveTag = vm::removeTag, modifier = modifier
     )

@@ -10,11 +10,14 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.utils.io.readUTF8Line
 import kotlinx.serialization.json.Json
 
 /**
@@ -50,6 +53,7 @@ interface FolioApi {
     suspend fun listTags(documentId: String): List<TagDto>
     suspend fun addTag(documentId: String, name: String): List<TagDto>
     suspend fun removeTag(documentId: String, tagId: String)
+    suspend fun streamProcessing(documentId: String, onStatus: (ProcessingStatusDto) -> Unit)
     fun close()
 }
 
@@ -72,6 +76,8 @@ class KtorFolioApi(
             })
         }
     }
+
+    private val sseJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
     private fun auth(path: String) = "$baseUrl/api/v1$path"
     private fun authHeader() = "Bearer ${tokenProvider()}"
@@ -230,6 +236,25 @@ class KtorFolioApi(
 
     override suspend fun removeTag(documentId: String, tagId: String) {
         client.delete(auth("/documents/$documentId/tags/$tagId")) { header("Authorization", authHeader()) }
+    }
+
+    override suspend fun streamProcessing(documentId: String, onStatus: (ProcessingStatusDto) -> Unit) {
+        client.prepareGet(auth("/documents/$documentId/processing/stream")) {
+            header("Authorization", authHeader())
+            header("Accept", "text/event-stream")
+        }.execute { response ->
+            val channel = response.bodyAsChannel()
+            while (!channel.isClosedForRead) {
+                val line = channel.readUTF8Line() ?: break
+                if (line.startsWith("data:")) {
+                    val data = line.removePrefix("data:").trim()
+                    if (data.isNotEmpty()) {
+                        runCatching { sseJson.decodeFromString<ProcessingStatusDto>(data) }
+                            .onSuccess(onStatus)
+                    }
+                }
+            }
+        }
     }
 
     override fun close() = client.close()

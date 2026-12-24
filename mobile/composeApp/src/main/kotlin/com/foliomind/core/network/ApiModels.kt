@@ -180,3 +180,19 @@ data class AccountDeleteDto(
     val documentsQueued: Long = 0,
     val message: String? = null
 )
+
+@Serializable
+data class PageStatusDto(
+    val pageNumber: Int,
+    val status: String = "",
+    val ocrConfidence: Double? = null
+)
+
+@Serializable
+data class ProcessingStatusDto(
+    val documentId: String,
+    val status: String = "",
+    val progress: Int = 0,
+    val terminal: Boolean = false,
+    val pages: List<PageStatusDto> = emptyList()
+)
